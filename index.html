@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#14122b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="صانع الألعاب">
 <title>صانع الألعاب - اصنع لعبتك بالسحب والإفلات</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="description" content="صانع الألعاب - اصنع لعبتك بالسحب والإفلات — مشروع عربي في المتصفح (لعبة 3D)">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html,body{margin:0;height:100%;background:#14122b;color:#fff;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
@@ -1074,12 +1077,12 @@ $("sOk").onclick=()=>{
 function openGames(){
   saveCur();const all=loadAll(),l=$("gList");l.innerHTML=all.length?"":"<div style='opacity:.6;font-size:13px'>لسه معندكش ألعاب محفوظة</div>";
   all.forEach(g=>{
-    const d=document.createElement("div");d.className="gl";d.innerHTML="<img width=60 height=30 style=\"border-radius:6px\"><b></b><small></small>";d.querySelector("img").src=thumb(g.levels[0],g.theme);d.querySelector("b").textContent=g.title+(g.id===G.id?" (الحالية)":"");d.querySelector("small").textContent=g.levels.length+" مراحل";
+    const d=document.createElement("div");d.className="gl";d.innerHTML="<img width=60 height=30 alt=\"\" style=\"border-radius:6px\"><b></b><small></small>";d.querySelector("img").src=thumb(g.levels[0],g.theme);d.querySelector("b").textContent=g.title+(g.id===G.id?" (الحالية)":"");d.querySelector("small").textContent=g.levels.length+" مراحل";
     const o=document.createElement("button");o.className="btn blue";o.textContent="افتح";o.onclick=()=>{G=JSON.parse(JSON.stringify(g));cur=0;undoS=[];redoS=[];sel=null;cam.x=cam.y=0;$("mGames").classList.remove("show");refreshAll()};
     const x=document.createElement("button");x.className="btn";x.textContent="مسح";x.onclick=()=>{if(!confirm("تمسح لعبة «"+g.title+"»؟"))return;const a=loadAll().filter(q=>q.id!==g.id);localStorage.setItem("gm_games",JSON.stringify(a));if(g.id===G.id){G=newGame();refreshAll()}openGames()};
     d.appendChild(o);d.appendChild(x);l.appendChild(d)});
   const t=$("tplList");t.innerHTML="";
-  TEMPLATES.forEach(tp=>{const b=document.createElement("button");{const gg=tp.mk();b.innerHTML="<img style=\"width:100%;border-radius:8px;margin-bottom:4px\" src=\""+thumb(gg.levels[0],gg.theme)+"\">"+tp.n+"<small>"+tp.d+"</small>"}b.onclick=()=>{TPL_VERIFY=true;try{G=tp.mk()}finally{TPL_VERIFY=false}cur=0;undoS=[];redoS=[];sel=null;cam.x=cam.y=0;saveCur();$("mGames").classList.remove("show");refreshAll();toast("اتحمّل القالب، عدّل عليه زي ما تحب")};t.appendChild(b)});
+  TEMPLATES.forEach(tp=>{const b=document.createElement("button");{const gg=tp.mk();b.innerHTML="<img alt=\"\" style=\"width:100%;border-radius:8px;margin-bottom:4px\" src=\""+thumb(gg.levels[0],gg.theme)+"\">"+tp.n+"<small>"+tp.d+"</small>"}b.onclick=()=>{TPL_VERIFY=true;try{G=tp.mk()}finally{TPL_VERIFY=false}cur=0;undoS=[];redoS=[];sel=null;cam.x=cam.y=0;saveCur();$("mGames").classList.remove("show");refreshAll();toast("اتحمّل القالب، عدّل عليه زي ما تحب")};t.appendChild(b)});
   $("mGames").classList.add("show");
 }
 $("bHelp").onclick=()=>$("mHelp").classList.add("show");$("helpOk").onclick=()=>$("mHelp").classList.remove("show");
@@ -1108,5 +1111,19 @@ window.addEventListener("hashchange",()=>{if(/#p=/.test(location.hash))location.
 requestAnimationFrame(frame);
 boot();
 </script>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(function(){}); }
+</script>
+<!-- زر تثبيت التطبيق (PWA) -->
+<button id="pwa-install-btn" hidden>تثبيت التطبيق</button>
+<div id="pwa-install-help" hidden>
+  <p><strong>تثبيت يدوي:</strong></p>
+  <ul>
+    <li>أندرويد (Chrome): قائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+    <li>آيفون (Safari): زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</li>
+    <li>كمبيوتر (Chrome/Edge): أيقونة التثبيت في شريط العنوان ← «تثبيت».</li>
+  </ul>
+</div>
+<script src="./install.js" defer></script>
 </body>
 </html>
