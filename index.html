@@ -159,6 +159,12 @@ textarea{width:100%;min-height:70px;direction:ltr;font-size:12px}
   من "إعدادات" تغيّر النوع والشكل وصورة اللاعب. من "ألعابي" تاخد قالب جاهز.</div>
   <div class="row"><button class="btn green" id="helpOk">يلا نبدأ</button></div>
 </div></div>
+<div class="modal" id="mAsk"><div class="card">
+  <h2 id="askT"></h2>
+  <div class="row"><input type="text" id="askI" style="flex:1"></div>
+  <div class="row"><textarea id="askA" style="display:none"></textarea></div>
+  <div class="row"><button class="btn green" id="askOk">تمام</button><button class="btn" id="askCancel">إلغاء</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -508,7 +514,7 @@ function showProps(){
   }
   if(sel.t==="saw"){add("مدى +",()=>sel.r=Math.min(20,(sel.r||4)+1));add("مدى −",()=>sel.r=Math.max(1,(sel.r||4)-1));add(sel.v?"طالع/نازل":"يمين/شمال",()=>sel.v=sel.v?0:1)}
   if(sel.t==="belt")add(sel.v?"الاتجاه: شمال":"الاتجاه: يمين",()=>sel.v=sel.v?0:1);
-  if(sel.t==="sign")add("غيّر الكلام",()=>{const s=prompt("اكتب الكلام اللي يظهر على اللافتة",sel.s||"");if(s!==null)sel.s=s.slice(0,60)});
+  if(sel.t==="sign")add("غيّر الكلام",()=>{const t=sel;askText("اكتب الكلام اللي يظهر على اللافتة",t.s||"",s=>{t.s=s.slice(0,60);dirty();showProps()})});
   if(sel.t!=="player"&&sel.t!=="goal"){add("نسخ",()=>{const n=JSON.parse(JSON.stringify(sel));n.x=Math.min(L().w-n.w,n.x+n.w);L().o.push(n);sel=n})}
   if(sel.t!=="player")add("مسح",()=>{L().o.splice(L().o.indexOf(sel),1);sel=null},"hot");
 }
@@ -517,7 +523,7 @@ function showProps(){
 function buildTabs(){
   const t=$("tabs");t.innerHTML="";
   G.levels.forEach((l,i)=>{const b=document.createElement("button");b.className="tab"+(i===cur?" on":"");b.textContent="مرحلة "+(i+1);b.onclick=()=>{cur=i;sel=null;cam.x=cam.y=0;refreshAll()};t.appendChild(b)});
-  const tt=document.createElement("button");tt.className="tab";tt.textContent="✎ عنوان المرحلة";tt.onclick=()=>{const v=prompt("اكتب عنوان أو جملة قصيرة تظهر في أول المرحلة",L().title||"");if(v!==null){snap();L().title=v.slice(0,50);dirty()}};t.appendChild(tt);
+  const tt=document.createElement("button");tt.className="tab";tt.textContent="✎ عنوان المرحلة";tt.onclick=()=>{const lv=L();askText("اكتب عنوان أو جملة قصيرة تظهر في أول المرحلة",lv.title||"",v=>{snap();lv.title=v.slice(0,50);dirty()})};t.appendChild(tt);
   const dk=document.createElement("button");dk.className="tab";dk.textContent=L().dark?"🌑 مظلمة ✓":"🌑 مظلمة";dk.onclick=()=>{snap();L().dark=L().dark?0:1;dirty();buildTabs();toast(L().dark?"المرحلة بقت مظلمة: اللاعب بس هو اللي منور":"المرحلة رجعت عادية")};t.appendChild(dk);
   const a=document.createElement("button");a.className="tab";a.textContent="+ مرحلة";a.onclick=()=>{if(G.levels.length>=12){toast("أقصى عدد ١٢ مرحلة");return}snap();G.levels.push(blankLevel(L().w,L().h));cur=G.levels.length-1;sel=null;cam.x=cam.y=0;dirty();refreshAll()};t.appendChild(a);
   if(G.levels.length>1){const d=document.createElement("button");d.className="tab";d.textContent="− احذف دي";d.onclick=()=>{if(!confirm("تمسح مرحلة "+(cur+1)+"؟"))return;snap();G.levels.splice(cur,1);cur=Math.max(0,cur-1);sel=null;dirty();refreshAll()};t.appendChild(d)}
@@ -989,6 +995,11 @@ $("shUrl").onclick=()=>$("shUrl").select();
 
 /* ---------- ui wiring ---------- */
 function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2400)}
+let askCb=null;
+function askText(title,def,cb,multi){$("askT").textContent=title;$("askI").style.display=multi?"none":"";$("askA").style.display=multi?"":"none";const i=multi?$("askA"):$("askI");i.value=def||"";askCb=cb;$("mAsk").classList.add("show");setTimeout(()=>i.focus(),60)}
+$("askOk").onclick=()=>{const v=($("askA").style.display!=="none"?$("askA"):$("askI")).value;$("mAsk").classList.remove("show");const cb=askCb;askCb=null;if(cb)cb(v)};
+$("askCancel").onclick=()=>{$("mAsk").classList.remove("show");askCb=null};
+$("askI").addEventListener("keydown",e=>{if(e.key==="Enter")$("askOk").click()});
 function stopPlay(){$("story").classList.remove("show");
   if(shared){// open copy in editor
     shared=false;G.id="g"+Date.now().toString(36);history.replaceState(null,"",location.pathname);
@@ -1059,7 +1070,7 @@ function openSet(){
   $("mSet").classList.add("show");
 }
 $("bSet").onclick=openSet;
-$("storyEd").onclick=()=>{const v=prompt("اكتب قصة قصيرة تظهر قبل ما اللعبة تبدأ",G.story||"");if(v!==null){snap();G.story=v.slice(0,400);dirty();toast("اتحفظت القصة")}};
+$("storyEd").onclick=()=>{askText("اكتب قصة قصيرة تظهر قبل ما اللعبة تبدأ",G.story||"",v=>{snap();G.story=v.slice(0,400);dirty();toast("اتحفظت القصة")},true)};
 $("storyGo").onclick=()=>{$("story").classList.remove("show");if(P&&P.state==="story")P.state="run"};
 let imgTarget=null;
 $("imgTb").onclick=()=>{imgTarget="imgT";$("imgF").click()};$("imgTc").onclick=()=>{delete G.imgT;dirty();toast("اتشالت صورة الأرض")};
