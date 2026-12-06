@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6c8cff">
+<title>مساعدي الذكي - يشتغل في المتصفح بدون سيرفر</title>
+<style>
+:root{--bg:#0f1220;--card:#181c30;--card2:#20253d;--tx:#eef0fa;--mut:#8b91b3;--ac:#6c8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:10px 14px;background:var(--card);display:flex;align-items:center;gap:10px;border-bottom:1px solid #2a3050}
+header h1{font-size:17px;margin:0;flex:1}
+.tabs{display:flex;background:var(--card);overflow-x:auto;border-bottom:1px solid #2a3050}
+.tabs button{flex:1;min-width:70px;background:none;border:0;color:var(--mut);padding:10px 6px;font-size:14px;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
+main{flex:1;overflow:hidden;position:relative}
+.pane{display:none;height:100%;flex-direction:column}
+.pane.on{display:flex}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:88%;padding:9px 12px;border-radius:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-size:15px}
+.m.u{align-self:flex-start;background:var(--ac);color:#fff}
+.m.b{align-self:flex-end;background:var(--card2)}
+.row{display:flex;gap:6px;padding:8px;background:var(--card)}
+.row input{flex:1;min-width:0;background:var(--card2);border:1px solid #2a3050;color:var(--tx);border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+button.p{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-family:inherit;font-size:15px;cursor:pointer}
+button.s,select.s,input.s{background:var(--card2);color:var(--tx);border:1px solid #2a3050;border-radius:10px;padding:8px 10px;font-family:inherit;cursor:pointer;font-size:13px}
+.chips{display:flex;gap:6px;padding:6px 8px;overflow-x:auto}
+.chips button{white-space:nowrap}
+.page{padding:12px;overflow-y:auto;height:100%}
+textarea.big{width:100%;min-height:150px;background:var(--card2);color:var(--tx);border:1px solid #2a3050;border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+.out{background:var(--card);border-radius:10px;padding:12px;margin-top:10px;white-space:pre-wrap;line-height:1.7}
+.item{background:var(--card);padding:10px;border-radius:10px;margin:6px 0;display:flex;gap:8px;align-items:center}
+.item span{flex:1}.item.done span{text-decoration:line-through;color:var(--mut)}
+h3{margin:14px 0 6px}
+.note{color:var(--mut);font-size:13px;line-height:1.6}
+.bar{height:10px;background:var(--card2);border-radius:5px;overflow:hidden;margin:3px 0 8px}
+.bar i{display:block;height:100%;background:var(--ac)}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #2a3050;text-align:right;font-size:14px}
+.f{width:100%;margin-top:6px;padding:10px;text-align:right}
+.light{--bg:#f2f4fb;--card:#fff;--card2:#e8ebf6;--tx:#1b2040;--mut:#5d6488}
+.light .m.u{color:#fff}
+.m small{display:block;opacity:.55;font-size:11px;margin-top:3px}
+.typing{opacity:.7}
+.sug{display:inline-block;background:var(--card2);border-radius:8px;padding:4px 8px;margin:4px 4px 0 0;cursor:pointer;border:1px solid #2a3050}
+header button{background:none;border:0;color:var(--tx);font-size:18px;cursor:pointer}
+#tour{position:fixed;inset:0;background:#000b;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px}#tour .c{background:var(--card);color:var(--tx);border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;border:1px solid #6366f1}#tour h3{margin:0 0 8px}#tour p{line-height:1.7;margin:8px 0 14px;font-size:15px}#tour .d{letter-spacing:6px;opacity:.6}
+.dash{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 10px}.dash div{background:var(--card2);border-radius:12px;padding:10px;text-align:center;cursor:pointer;border:1px solid #6c8cff33}.dash b{display:block;font-size:22px;color:var(--ac)}.dash span{font-size:12px;color:var(--mut)}.dash h4{grid-column:1/-1;margin:0;font-size:14px}
+</style>
+</head>
+<body>
+<header><div style="font-size:22px">🤖</div><h1>مساعدي الذكي</h1><span class="note">يعمل محليًا 100%</span><button id="spk" title="قراءة الردود بصوت">🔇</button><button id="theme" title="الوضع">🌓</button><button id="clr" title="مسح المحادثة">🗑️</button></header>
+<div class="tabs" id="tabs"></div>
+<main>
+<section class="pane on" id="p-chat">
+ <div id="msgs"></div>
+ <div class="chips" id="chips"></div>
+ <div class="row"><input id="inp" aria-label="اكتب رسالتك" placeholder="اكتب سؤالك..." autocomplete="off"><button class="p" id="send" aria-label="إرسال">إرسال</button><button class="s" id="mic">🎤</button></div>
+</section>
+<section class="pane" id="p-text"><div class="page">
+ <textarea class="big" id="txt" placeholder="الصق أي نص أو ارفع ملف .txt / .md / .csv / .json"></textarea>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+ <input type="file" id="file" accept=".txt,.md,.csv,.json,.log,text/*" class="s">
+ <button class="p" data-act="sum">لخّص</button><button class="s" data-act="kw">كلمات مفتاحية</button><button class="s" data-act="stats">إحصائيات</button><button class="s" data-act="tasks">استخرج المهام</button><button class="s" data-act="nums">الأرقام</button><button class="s" data-act="csv">حلل CSV</button><button class="s" data-act="clean">نظّف النص</button><button class="s" id="chartbtn">📊 رسم CSV</button>
+ </div><div class="out" id="tout">النتيجة هتظهر هنا.</div><canvas id="cv" width="640" height="300" style="width:100%;background:var(--card);border-radius:10px;margin-top:10px;display:none"></canvas>
+ <p class="note">التلخيص استخلاصي (بيختار أهم الجمل بوزن TF-IDF)، مش توليدي. مفيش نموذج لغوي كبير جوه الصفحة، وده مقصود عشان يشتغل أوفلاين ومجانًا.</p>
+</div></section>
+<section class="pane" id="p-docs"><div class="page">
+ <p class="note">ضيف ملفات أو نصوص (محفوظة عندك بس)، واسأل عنها. بيدور بخوارزمية BM25 ويرجعلك أقرب فقرات من مستنداتك مع ذكر المصدر.</p>
+ <input id="dname" class="s f" placeholder="اسم المستند (اختياري)">
+ <textarea class="big" id="dtext" style="min-height:90px;margin-top:6px" placeholder="الصق نص المستند هنا"></textarea>
+ <div style="margin-top:6px"><input type="file" id="dfile" class="s" multiple accept=".txt,.md,.csv,.json,.log,text/*"> <button class="p" id="dadd">حفظ المستند</button></div>
+ <div class="row" style="padding:10px 0;background:none"><input id="dq" placeholder="اسأل عن حاجة في مستنداتك..."><button class="p" id="dask">بحث</button></div>
+ <div class="out" id="dout">لسه مفيش نتيجة.</div>
+ <h3>المستندات المحفوظة</h3><div id="dlist"></div>
+</div></section>
+<section class="pane" id="p-study"><div class="page">
+ <h3>⏱️ بومودورو</h3>
+ <div style="font-size:42px;text-align:center" id="pomo">25:00</div>
+ <div style="text-align:center"><button class="p" id="pstart">ابدأ ٢٥ دقيقة</button> <button class="s" id="pbreak">راحة ٥</button> <button class="s" id="pstop">إيقاف</button></div>
+ <p class="note" id="pinfo">جلسات مكتملة اليوم: ٠</p>
+ <h3>🃏 بطاقات من مستنداتك</h3>
+ <p class="note">بيطلع أسئلة "املأ الفراغ" من جمل مستنداتك المحفوظة (بحذف كلمة مهمة). مش توليدي، قواعد بس.</p>
+ <button class="p" id="qgo">ابدأ اختبار من مستنداتي</button>
+ <div class="out" id="qbox">ضيف مستندات الأول من تبويب "مستنداتي".</div>
+ <div id="qopts"></div>
+ <p class="note" id="qscore"></p>
+</div></section>
+<section class="pane" id="p-life"><div class="page">
+ <h3>💰 مصاريف الشهر</h3>
+ <div class="row" style="padding:0 0 6px;background:none"><input id="ea" type="number" inputmode="decimal" placeholder="المبلغ" style="max-width:110px"><input id="ec" placeholder="على إيه؟"><button class="p" id="eadd">+</button></div>
+ <canvas id="ecv" width="640" height="220" style="width:100%;background:var(--card);border-radius:10px"></canvas>
+ <div id="elist"></div>
+ <h3>🔥 عاداتي</h3>
+ <div class="row" style="padding:0 0 6px;background:none"><input id="hn" placeholder="عادة جديدة (مثال: رياضة)"><button class="p" id="hadd">+</button></div>
+ <div id="hlist"></div>
+</div></section>
+<section class="pane" id="p-write"><div class="page">
+ <select id="wtype" class="s f"><option value="email">إيميل رسمي</option><option value="leave">طلب إجازة</option><option value="complaint">شكوى</option><option value="thanks">رسالة شكر</option><option value="cv">نبذة شخصية</option><option value="apology">اعتذار</option></select>
+ <input id="wto" class="s f" placeholder="موجّه إلى (مثال: أستاذ أحمد)">
+ <input id="wsub" class="s f" placeholder="الموضوع / التفاصيل بكلمات قليلة">
+ <input id="wme" class="s f" placeholder="اسمك">
+ <div style="margin-top:8px"><button class="p" id="wgo">اكتب</button> <button class="s" id="wcopy">نسخ</button></div>
+ <div class="out" id="wout">قوالب كتابة بتتعبّى من بياناتك. مش بتألف من عندها.</div>
+</div></section>
+<section class="pane" id="p-tasks"><div class="page">
+ <div class="row" style="padding:0 0 8px;background:none"><input id="tin" placeholder="مهمة جديدة (ممكن: بكرا، الساعة ٥)"><button class="p" id="tadd">+</button></div>
+ <div id="tlist"></div>
+ <h3>ملاحظات</h3>
+ <textarea class="big" id="notes" style="min-height:110px" placeholder="مفكرتك السريعة (بتتحفظ تلقائي)"></textarea>
+</div></section>
+<section class="pane" id="p-me"><div class="page">
+ <h3>اللي اتعلمته عنك</h3><div id="learn" class="note"></div>
+ <h3>الذاكرة</h3><div id="mem"></div>
+ <h3>الإعدادات</h3>
+ <button class="s" id="export">تصدير بياناتي</button> <button class="s" id="wipe">مسح كل حاجة</button> <input type="file" id="imp" accept=".json" class="s">
+ <p class="note">كل بياناتك محفوظة في المتصفح عندك (localStorage) ومبتتبعتش لأي مكان. "التعلم" هنا = إحصائيات استخدام وذاكرة حقائق مش تدريب نموذج.</p>
+ <h3>حدود صريحة</h3>
+ <p class="note">المساعد قائم على قواعد وكلمات مفتاحية للعربي المصري والفصحى، مش نموذج لغوي. بيجاوب كويس على: حسابات، تواريخ، تحويلات، مهام، تذكيرات، ذاكرة، تلخيص وتحليل نصوص. أي سؤال معرفة عامة خارج كده هيقولك إنه مش عارف.</p>
+</div></section>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem('ai_'+k);if(v===null)return d;const p=JSON.parse(v);if(Array.isArray(d))return Array.isArray(p)?p:d;if(d!==null&&typeof d==='object')return(p!==null&&typeof p==='object'&&!Array.isArray(p))?p:d;if(typeof d==='string')return typeof p==='string'?p:d;if(typeof d==='boolean')return typeof p==='boolean'?p:!!p;if(d===null)return(typeof p==='number'&&isFinite(p))?p:null;return p}catch(e){try{localStorage.removeItem('ai_'+k)}catch(_){}return d}},set(k,v){try{localStorage.setItem('ai_'+k,JSON.stringify(v))}catch(e){}}};
+const AD='٠١٢٣٤٥٦٧٨٩';
+const norm=s=>String(s).replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'');
+const toAr=n=>String(n).replace(/\d/g,d=>AD[d]);
+const TABS=[['chat','💬 محادثة'],['text','📄 تحليل نص'],['docs','📚 مستنداتي'],['study','🎓 مذاكرة'],['life','💰 حياتي'],['write','✍️ كتابة'],['tasks','✅ مهامي'],['me','🧠 أنا']];
+TABS.forEach(([id,l],i)=>{const b=document.createElement('button');b.textContent=l;b.dataset.id=id;if(!i)b.className='on';b.onclick=()=>show(id);$('#tabs').appendChild(b)});
+function show(id){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='me')renderMe();if(id==='tasks')renderTasks();if(id==='life')renderLife()}
+let lastNum;let mem=LS.get('mem',{}),usage=LS.get('usage',{}),tasks=LS.get('tasks',[]),hist=LS.get('hist',[]);tasks=tasks.filter(x=>x&&typeof x==='object');hist=hist.filter(x=>Array.isArray(x)&&x.length>=2);
+function bump(k){usage[k]=(usage[k]||0)+1;usage._h=usage._h||{};const h=new Date().getHours();usage._h[h]=(usage._h[h]||0)+1;LS.set('usage',usage)}
+function add(role,t,save=true){const d=document.createElement('div');d.className='m '+(role==='u'?'u':'b');d.textContent=t;const tm=document.createElement('small');tm.textContent=fmtT(new Date())+(role==='b'?' • اضغط للنسخ':'');d.appendChild(tm);if(role==='b')d.onclick=()=>{try{navigator.clipboard.writeText(t);tm.textContent='تم النسخ ✓'}catch(e){}};$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9;if(save){hist.push([role,t]);hist=hist.slice(-60);LS.set('hist',hist)}}
+const CHIPS=['اهلا','كام الساعة','احسب 120*3.5+7','حول 5 كيلو الى باوند','بعد 45 يوم هيبقى امتى','فكرني اشتري لبن بكرا الساعة 5','اسمي محمد','انت عارف اسمي؟','نكتة','ايه اللي تعرفه عني؟','ابحث في مستنداتي عن الاجازة','عد تنازلي 5 دقايق','صرفت 50 على اكل','مصاريفي','ضيف عاده رياضة','قسم 450 على 4','وزني 80 وطولي 175','قسط قرض 100000 بفايده 18 لمده 5 سنين','اختار بين شاي او قهوة','اقتراحات','ملخص يومي','سعر الدولار 50','100 دولار بكام'];
+CHIPS.forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const fmtD=d=>`${days[d.getDay()]} ${toAr(d.getDate())} ${months[d.getMonth()]} ${toAr(d.getFullYear())}`;
+const fmtT=d=>toAr(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+const jokes=['مبرمج دخل السوبرماركت، مراته قالتله هات لبن وإن لقيت بيض هات ١٠. رجع بـ١٠ لبن.','ليه الكمبيوتر بيبرد؟ عشان عنده Windows مفتوحة.','واحد سأل صاحبه: بتعمل إيه في الحياة؟ قاله: بستنى الويكند.'];
+const UNITS={كيلومتر:['len',1000],كم:['len',1000],متر:['len',1],سم:['len',.01],ميل:['len',1609.344],قدم:['len',.3048],بوصه:['len',.0254],انش:['len',.0254],كيلو:['mass',1],كجم:['mass',1],جرام:['mass',.001],جم:['mass',.001],باوند:['mass',.45359237],رطل:['mass',.45359237],طن:['mass',1000],لتر:['vol',1],مل:['vol',.001],جالون:['vol',3.78541]};
+function safeCalc(e){e=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**').replace(/,/g,'');if(!/^[\d+\-*/().\s]+$/.test(e))return null;try{const v=Function('"use strict";return ('+e+')')();return typeof v==='number'&&isFinite(v)?v:null}catch(x){return null}}
+function parseWhen(t){const n=norm(t);const d=new Date();let hit=false,m;
+ if(/بعد بكره|بعد بكرا/.test(n)){d.setDate(d.getDate()+2);hit=true}else if(/بكره|بكرا|غدا/.test(n)){d.setDate(d.getDate()+1);hit=true}else if(/النهارده|انهارده|اليوم/.test(n))hit=true;
+ m=n.match(/بعد (\d+) (يوم|ايام|اسبوع|اسابيع|ساعه|ساعات|دقيقه|دقايق)/);if(m){const k=+m[1],u=m[2];if(/يوم|ايام/.test(u))d.setDate(d.getDate()+k);else if(/اسبوع|اسابيع/.test(u))d.setDate(d.getDate()+7*k);else if(/ساع/.test(u))d.setHours(d.getHours()+k);else d.setMinutes(d.getMinutes()+k);hit=true}
+ m=n.match(/الساعه\s*(\d{1,2})(?::(\d{2}))?\s*(م|مساء|بالليل|العصر|ص|الصبح|صباحا)?/);if(m){let h=+m[1];const pm=m[3]&&/^(م|مساء|بالليل|العصر)$/.test(m[3]);if(pm&&h<12)h+=12;if(!m[3]&&h<7)h+=12;d.setHours(h,+(m[2]||0),0,0);hit=true}
+ return hit?d:null}
+function stripWhen(t){return norm(t).replace(/فكرني|ذكرني|ضيف مهمه|ضيف|سجل مهمه|سجل|بعد بكره|بعد بكرا|بكره|بكرا|النهارده|الساعه\s*\d+(:\d+)?\s*(م|مساء|ص|الصبح|بالليل|العصر)?|بعد\s*\d+\s*\S+/g,' ').replace(/\s+/g,' ').trim().replace(/^(اني|ان)\s/,'')}
+function remember(k,v){mem[k]=v;LS.set('mem',mem)}
+let exp=LS.get('exp',[]),habits=LS.get('habits',[]);exp=exp.filter(x=>x&&typeof x==='object');habits=habits.filter(x=>x&&typeof x==='object').map(h=>({...h,d:Array.isArray(h.d)?h.d:[]}));
+function monthTotal(){const m=new Date().getMonth();return exp.filter(x=>new Date(x.t).getMonth()===m).reduce((a,b)=>a+b.a,0)}
+function streak(h){let c=0;const d=new Date();while(h.d.includes(d.toDateString())){c++;d.setDate(d.getDate()-1)}if(!c){d.setDate(d.getDate()-1);while(h.d.includes(d.toDateString())){c++;d.setDate(d.getDate()-1)}}return c}
+let lastIntent=null;
+function csvData(){const t=($('#txt')&&$('#txt').value||'').trim();if(!t)return null;const rows=t.split(/\n/).map(r=>r.split(/[,;\t]/).map(x=>x.trim()));if(rows.length<2||rows[0].length<2||!rows.slice(1,4).every(r=>r.length>=2))return null;return{h:rows[0],b:rows.slice(1).filter(r=>r.some(Boolean))}}
+function colIdx(C,w){w=norm(w).trim().toLowerCase().replace(/^ال/,'');let i=C.h.findIndex(h=>norm(h).toLowerCase()===w);if(i<0)i=C.h.findIndex(h=>{const x=norm(h).toLowerCase();return x.includes(w)||w.includes(x)});return i}
+function brain(raw){const q=raw.trim();const n=norm(q).toLowerCase();let m;
+ if(!n)return 'اكتب حاجة وأنا معاك.';
+
+ if(/^(?:صدر|نزل|حمل|احفظ)\s+(?:ال)?(?:محادثه|شات|كلامنا)$/.test(n)){if(!hist.length)return 'مفيش محادثة أصدرها.';const t=hist.map(([r,x])=>(r==='u'?'أنا: ':'المساعد: ')+x).join('\n\n');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download='chat-'+new Date().toISOString().slice(0,10)+'.txt';a.click()}catch(e){return 'مقدرتش أنزل الملف هنا.'}return 'نزلت المحادثة ('+toAr(hist.length)+' رسالة) كملف نصي.'}
+ if(/^(?:ايه|اي)\s+(?:اللي\s+)?(?:بتعرفه|تعرفه|تقدر تعمله|بتقدر)\s*(?:عملي|ليا|لو)?$|^(?:ايه|اي) قدراتك$/.test(n))return 'أقدر: حسابات وتحويلات وتواريخ، تذكيرات ومؤقتات، مهام وملاحظات، مصاريف وعادات، تلخيص وتحليل نصوص وCSV، البحث في مستنداتك، ونصايح بسيطة من بياناتك.\nمقدرش: معرفة عامة أو محادثة حرة أو أخبار، لأني مبني على قواعد مش نموذج لغوي.\nاكتب "ساعدني" للأوامر كلها.'
+
+ if(m=n.match(/^(?:دور|ابحث|لاقي)\s+(?:في\s+)?(?:كل حاجه|كل شي|كله|الكل)\s*(?:عن)?\s*(.+)$/)){const k=m[1].trim(),R=[];tasks.filter(x=>norm(x.t).includes(k)).forEach(x=>R.push('✅ مهمة: '+x.t+(x.done?' (خلصت)':'')));(LS.get('notes','')||'').split(/\n/).filter(x=>x.trim()&&norm(x).includes(k)).forEach(x=>R.push('📝 ملاحظة: '+x));exp.filter(x=>norm(x.c).includes(k)).slice(-3).forEach(x=>R.push('💰 مصروف: '+toAr(x.a)+' ج على '+x.c));habits.filter(h=>norm(h.n).includes(k)).forEach(h=>R.push('🔁 عادة: '+h.n+' (سلسلة '+toAr(streak(h))+')'));Object.entries(mem).filter(([a,b])=>norm(a+' '+b).includes(k)).forEach(([a,b])=>R.push('🧠 ذاكرة: '+a+' = '+b));docs.forEach(d=>{const w=norm(d.text),i=w.indexOf(k);if(i>=0)R.push('📄 '+d.name+': …'+d.text.slice(Math.max(0,i-30),i+60).replace(/\s+/g,' ')+'…')});return R.length?`لقيت ${toAr(R.length)} نتيجة عن "${k}":\n`+R.slice(0,12).join('\n'):'مالقيتش "'+k+'" في مهامك أو ملاحظاتك أو مصاريفك أو عاداتك أو مستنداتك.'}
+ if(/^(?:مراجعه|ملخص|تقرير)\s*(?:ال)?اسبوع(?:ي| ده| هذا)?$|^اسبوعي$/.test(n)){const w=Date.now()-7*864e5,E=exp.filter(x=>x.t>=w),tot=E.reduce((a,b)=>a+b.a,0),dn=tasks.filter(x=>x.done).length,hd=habits.map(h=>[h.n,h.d.filter(x=>new Date(x).getTime()>=w).length]);const u=usage||{};return `مراجعة آخر ٧ أيام:\n• مصروف: ${toAr(+tot.toFixed(0))} جنيه (${toAr(E.length)} عملية)\n• مهام خلصت: ${toAr(dn)} | لسه مفتوحة: ${toAr(tasks.length-dn)}\n`+(hd.length?'• عاداتك: '+hd.map(([a,b])=>`${a} ${toAr(b)}/٧`).join('، ')+'\n':'• مفيش عادات متسجلة.\n')+`• رسايل بعتها ليا (إجمالي): ${toAr(u.msg||0)}\n(أرقام بسيطة من بياناتك المحلية.)`}
+
+ {const C=csvData();
+ if(/^(?:ايه |اعرض )?(?:ال)?اعمده(?: الجدول| ال?csv)?$/.test(n)&&C)return 'الأعمدة ('+toAr(C.h.length)+'): '+C.h.join('، ')+'\nعدد الصفوف: '+toAr(C.b.length);
+ if(C&&(m=n.match(/^(مجموع|متوسط|اكبر|اعلي|اصغر|اقل|اقصي)\s+(?:عمود\s+)?(.+)$/))){const i=colIdx(C,m[2]);if(i>=0){const v=C.b.map(r=>parseFloat(norm(r[i]||''))).filter(x=>!isNaN(x));if(!v.length)return 'العمود "'+C.h[i]+'" مفيهوش أرقام.';const sum=v.reduce((a,b)=>a+b,0);const k=m[1];const r=k==='مجموع'?sum:k==='متوسط'?sum/v.length:/اكبر|اعلي|اقصي/.test(k)?Math.max(...v):Math.min(...v);return `${k} "${C.h[i]}" = ${toAr(+r.toFixed(2))} (من ${toAr(v.length)} صف)`}}
+ if(C&&(m=n.match(/^(?:اكتر|الاكثر|اشهر)\s+(?:قيمه\s+)?(?:في\s+)?(?:عمود\s+)?(.+)$/))){const i=colIdx(C,m[1]);if(i>=0){const f={};C.b.forEach(r=>{const x=(r[i]||'').trim();if(x)f[x]=(f[x]||0)+1});const t=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,3);return 'الأكتر تكرارًا في "'+C.h[i]+'":\n'+t.map(([k,v])=>`• ${k} (${toAr(v)} مرة)`).join('\n')}}
+ if(C&&(m=n.match(/^(?:فلتر|اعرض|هات)\s+(.+?)\s*(?:=|ب|يساوي)\s*(.+)$/))){const i=colIdx(C,m[1]);if(i>=0){const val=m[2].trim();const R=C.b.filter(r=>norm(r[i]||'').toLowerCase()===val);if(!R.length)return 'مفيش صفوف "'+C.h[i]+'" = '+val;return `لقيت ${toAr(R.length)} صف:\n`+R.slice(0,6).map(r=>'• '+r.join(' | ')).join('\n')+(R.length>6?'\n…':'')}}
+ if(C&&(m=n.match(/^(?:رتب|اعلي|افضل)\s*(?:حسب|ب)?\s*(.+)$/))){const i=colIdx(C,m[1]);if(i>=0){const R=C.b.map(r=>[parseFloat(norm(r[i]||'')),r]).filter(x=>!isNaN(x[0])).sort((a,b)=>b[0]-a[0]).slice(0,5);if(R.length)return 'أعلى ٥ حسب "'+C.h[i]+'":\n'+R.map(x=>'• '+x[1].join(' | ')).join('\n')}}}
+ if(/^(?:حلل|تحليل)\s+(?:مصاريفي|مصروفاتي|فلوسي)$/.test(n)){const mo=new Date().getMonth(),E=exp.filter(x=>new Date(x.t).getMonth()===mo);if(!E.length)return 'مفيش مصاريف الشهر ده. قول "صرفت ٥٠ على أكل".';const tot=E.reduce((a,b)=>a+b.a,0),cat={};E.forEach(x=>cat[x.c]=(cat[x.c]||0)+x.a);const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]);const day=new Date().getDate();const big=E.reduce((a,b)=>b.a>a.a?b:a);const pr=day?tot/day:0;const dm=new Date(new Date().getFullYear(),mo+1,0).getDate();return `تحليل مصاريف الشهر:\n• الإجمالي: ${toAr(+tot.toFixed(0))} جنيه (${toAr(E.length)} عملية)\n• المتوسط اليومي: ${toAr(+pr.toFixed(0))} جنيه\n• توقع آخر الشهر: ≈ ${toAr(+(pr*dm).toFixed(0))} جنيه\n• أكبر بند: ${cs[0][0]} (${toAr(Math.round(cs[0][1]/tot*100))}٪)\n• أكبر عملية: ${toAr(big.a)} جنيه على ${big.c}\n`+(cs[0][1]/tot>.5?'نصيحة: بند واحد واخد أكتر من النص. راجعه.':'التوزيع متوازن نسبيًا.')+'\n(حسابات بسيطة على اللي سجلته بس.)'}
+ if(/^(?:نصيحه|نصيحتي|ايه نصيحتك|اقتراح)$/.test(n)){const o=[];if(habits.length){const w=habits.map(h=>[h,streak(h)]).sort((a,b)=>a[1]-b[1])[0];o.push(w[1]===0?`عادة "${w[0].n}" متسجلتش النهاردة. ابدأ بيها.`:`ركز على "${w[0].n}" (سلسلتها ${toAr(w[1])} بس).`)}const od=tasks.filter(x=>!x.done&&x.w&&x.w<Date.now());if(od.length)o.push(`عندك ${toAr(od.length)} مهمة متأخرة. ابدأ بـ"${od[0].t}".`);const op=tasks.filter(x=>!x.done).length;if(op>5)o.push('مهامك كتير ('+toAr(op)+'). اختار ٣ بس النهاردة.');if(!o.length)o.push('سجل مهمة أو عادة وأنا أديك نصايح مبنية عليها.');return o.join('\n')+'\n(نصائح بقواعد بسيطة على بياناتك، مش ذكاء اصطناعي.)'}
+ if(/فكرني|ذكرني|ضيف مهمه|سجل مهمه/.test(n)){const w=parseWhen(q);const title=stripWhen(q)||q;addTask(title,w);bump('task');return `تمام. سجلت: "${title}"`+(w?`\nالموعد: ${fmtD(w)} ${fmtT(w)}\nهنبهك لو الصفحة مفتوحة.`:'')}
+ if(/^(اهلا|مرحبا|السلام|هاي|هلو|صباح|مساء|ازيك|ايه الاخبار)/.test(n)){const h=new Date().getHours();return (mem['الاسم']?`أهلا يا ${mem['الاسم']}! `:'أهلا بيك! ')+(h<12?'صباح الخير. ':h<18?'نهارك سعيد. ':'مساء الخير. ')+'أقدر أحسب، أحوّل وحدات، أحسب تواريخ، أسجل مهام وتذكيرات، أفتكر حاجات عنك، وألخص نصوص.'}
+ if(/(?:^|\s)اسمي\s+(\S+)$/.test(n)){m=n.match(/اسمي\s+(\S+)$/);const nm=norm(q).split(/\s+/).pop();remember('الاسم',nm);bump('mem');return `تشرفت يا ${nm}! حفظت اسمك.`}
+ if(/عارف اسمي|اسمي ايه|انا مين/.test(n))return mem['الاسم']?`اسمك ${mem['الاسم']}.`:'لسه ماعرفش اسمك. قولي "اسمي ..."';
+ if(m=n.match(/(?:افتكر|احفظ)(?: ان)?\s+(.+?)\s+(?:هو|هي|=|:)\s*(.+)/)){remember(m[1],m[2]);bump('mem');return `تمام، هفتكر إن ${m[1]}: ${m[2]}`}
+ if(m=n.match(/^(?:ايه|اي|ما هو|ما هي)\s+(.+?)\??$/)){if(mem[m[1]])return `${m[1]}: ${mem[m[1]]}`}
+ if(/ايه اللي (تعرفه|عارفه) عني|ماذا تعرف عني|بتعرف ايه عني/.test(n)){const k=Object.keys(mem);return k.length?'اللي أعرفه عنك:\n'+k.map(x=>`• ${x}: ${mem[x]}`).join('\n'):'لسه معرفش حاجة. قولي "اسمي ..." أو "افتكر إن ... هو ..."'}
+ if(/انسى كل|امسح الذاكره/.test(n)){mem={};LS.set('mem',mem);return 'مسحت الذاكرة كلها.'}
+ if(/كام الساعه|الساعه كام|الوقت كام/.test(n)&&!/(?:في|ف|عند)\s*\S+$/.test(n))return 'الساعة '+fmtT(new Date());
+ if(!/\d/.test(n)&&(/(النهارده|انهارده|التاريخ|اليوم) (ايه|كام)|تاريخ (النهارده|اليوم)/.test(n)))return 'النهاردة '+fmtD(new Date());
+ if((m=n.match(/بعد (\d+) (يوم|ايام|اسبوع|اسابيع|شهر|شهور)/))&&/امتي|هيبقي|ايه/.test(n)){const d=new Date(),k=+m[1];if(/يوم|ايام/.test(m[2]))d.setDate(d.getDate()+k);else if(/اسبوع|اسابيع/.test(m[2]))d.setDate(d.getDate()+7*k);else d.setMonth(d.getMonth()+k);return fmtD(d)}
+ if(m=n.match(/كام يوم (?:باقي )?(?:علي|على|لحد)\s*(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{4}))?/)){const t=new Date(+(m[3]||new Date().getFullYear()),+m[2]-1,+m[1]);const df=Math.ceil((t-new Date())/864e5);return `باقي ${toAr(df)} يوم (${fmtD(t)})`}
+ if(m=n.match(/حول\s*([\d.]+)\s*(\S+)\s*(?:الي|الى|ل|لـ)\s*(\S+)/)){const a=UNITS[m[2]],b=UNITS[m[3]];if(a&&b&&a[0]===b[0]){const f=m[2],t=m[3];lastIntent=mm=>{const A=UNITS[f];const B=UNITS[t];return `${toAr(mm[1])} ${f} = ${toAr(+(+mm[1]*A[1]/B[1]).toFixed(4))} ${t}`};return `${toAr(m[1])} ${m[2]} = ${toAr(+(+m[1]*a[1]/b[1]).toFixed(4))} ${m[3]}`}return 'مش عارف أحول بين الوحدتين دول.'}
+ if(m=n.match(/حول\s*([\d.]+)\s*(?:درجه )?(مئويه|فهرنهايت)/)){const v=+m[1];return m[2]==='مئويه'?`${toAr(v)}°م = ${toAr((v*9/5+32).toFixed(1))}°ف`:`${toAr(v)}°ف = ${toAr(((v-32)*5/9).toFixed(1))}°م`}
+ if(m=n.match(/([\d.]+)\s*%\s*من\s*([\d.]+)/)){return `${toAr(+m[1])}% من ${toAr(+m[2])} = ${toAr(+(m[1]*m[2]/100).toFixed(4))}`}
+ if(/نكته|ضحكني/.test(n)){bump('joke');return jokes[Math.floor(Math.random()*jokes.length)]}
+ m=n.match(/^(?:احسب|حساب|كام)?\s*([\d\s+\-*/().,^×÷]+)=?\??$/)||n.match(/احسب\s*([\d\s+\-*/().,^×÷]+)/);if(m){let ex=m[1];if(/^\s*[+*\/×÷^]|^\s*-\s/.test(ex)&&typeof lastNum==='number')ex=lastNum+' '+ex;const v=safeCalc(ex);if(v!==null){bump('calc');lastNum=v;lastIntent=null;return `${ex.trim()} = ${toAr(+v.toFixed(8))}`}}
+ if(/مهامي|المهام|ايه اللي عليا/.test(n)){const o=tasks.filter(t=>!t.done);return o.length?'مهامك المفتوحة:\n'+o.map((t,i)=>`${toAr(i+1)}. ${t.t}${t.w?' ('+fmtD(new Date(t.w))+' '+fmtT(new Date(t.w))+')':''}`).join('\n'):'مفيش مهام مفتوحة. ✨'}
+
+ if(m=n.match(/(?:عد تنازلي|مؤقت|تايمر|نبهني بعد|صحيني بعد)\s*(?:ل|لمده)?\s*(\d+)\s*(ثانيه|ثواني|دقيقه|دقايق|دقائق|ساعه|ساعات)/)){const k=+m[1];const ms=k*(/ثان/.test(m[2])?1e3:/ساع/.test(m[2])?36e5:6e4);const lab='انتهى المؤقت ('+m[1]+' '+m[2]+')';addTask(lab,new Date(Date.now()+ms));bump('timer');return `تمام. المؤقت اشتغل: ${toAr(k)} ${m[2]}. هنبهك لما يخلص (سيب الصفحة مفتوحة).`}
+ if(/(?:اختار|اختر|قررلي)\s+(?:بين\s+)?(.+?)\s+(?:او|ولا|و)\s+(.+)/.test(n)){m=n.match(/(?:اختار|اختر|قررلي)\s+(?:بين\s+)?(.+?)\s+(?:او|ولا|و)\s+(.+)/);return 'اخترت: '+(Math.random()<.5?m[1]:m[2])+' (قرعة عشوائية، مش رأي).'}
+ if(/(?:ارمي|اعمل)?\s*(?:عمله|ملك|كتابه)/.test(n)&&/عمله|ملك/.test(n))return Math.random()<.5?'طرة':'كتابة';
+ if(/نرد|زهر/.test(n))return 'النرد وقع على '+toAr(1+Math.floor(Math.random()*6));
+ if(m=n.match(/(?:رقم عشوائي|عشوائي)\s*(?:بين)?\s*(\d+)\s*(?:و|الي|ل)\s*(\d+)/)){const a=+m[1],b=+m[2];return toAr(a+Math.floor(Math.random()*(b-a+1)))}
+ if(/باسورد|كلمه سر|كلمه مرور/.test(n)&&/ولد|اعمل|اعملي|عايز|هات/.test(n)){const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%';const a=new Uint32Array(14);crypto.getRandomValues(a);return 'كلمة سر قوية: '+[...a].map(x=>c[x%c.length]).join('')+'\n(اتولدت على جهازك ومش محفوظة)'}
+ if(m=n.match(/(?:وزني|وزن)\s*(\d+(?:\.\d+)?)\s*(?:وطولي|طول|طولي)\s*(\d+(?:\.\d+)?)/)||n.match(/bmi\s*(\d+(?:\.\d+)?)\s*(\d+(?:\.\d+)?)/)){const w=+m[1];let h=+m[2];if(h>3)h/=100;const b=w/(h*h);const c=b<18.5?'نحافة':b<25?'وزن طبيعي':b<30?'زيادة وزن':'سمنة';return `مؤشر كتلة الجسم: ${toAr(b.toFixed(1))} (${c}). مؤشر عام مش تشخيص طبي.`}
+ if(m=n.match(/(?:قسم|قسّم)\s*(\d+(?:\.\d+)?)\s*(?:علي|على)\s*(\d+)/)){return `كل واحد يدفع ${toAr((m[1]/m[2]).toFixed(2))} (${toAr(m[1])} ÷ ${toAr(m[2])})`}
+ if(m=n.match(/(?:خصم)\s*(\d+(?:\.\d+)?)\s*%?\s*(?:علي|على|من)\s*(\d+(?:\.\d+)?)/)||n.match(/(\d+(?:\.\d+)?)\s*%\s*خصم\s*(?:علي|على|من)?\s*(\d+(?:\.\d+)?)/)){const d=+m[1],p=+m[2];return `الخصم: ${toAr((p*d/100).toFixed(2))} | بعد الخصم: ${toAr((p*(1-d/100)).toFixed(2))}`}
+ if(m=n.match(/(?:بقشيش|اكراميه)\s*(\d+(?:\.\d+)?)\s*%?\s*(?:علي|على|من)\s*(\d+(?:\.\d+)?)/)){return `الإكرامية: ${toAr((m[2]*m[1]/100).toFixed(2))} | الإجمالي: ${toAr((+m[2]*(1+m[1]/100)).toFixed(2))}`}
+ if(m=n.match(/(?:قسط|فايده)\s*(?:قرض)?\s*(\d+(?:\.\d+)?)\s*(?:بفايده|فايده)\s*(\d+(?:\.\d+)?)\s*%?\s*(?:لمده|مده)?\s*(\d+)\s*(سنه|سنين|شهر|شهور)/)){const P=+m[1],r=+m[2]/100/12;let nn=+m[3];if(/سن/.test(m[4]))nn*=12;const pm=r?P*r/(1-Math.pow(1+r,-nn)):P/nn;return `القسط الشهري ≈ ${toAr(pm.toFixed(2))} لمدة ${toAr(nn)} شهر. إجمالي المدفوع ≈ ${toAr((pm*nn).toFixed(2))}. (حساب تقريبي بفايده متناقصة)`}
+ if(m=n.match(/(?:عمري|كام سنه|عمر)\D*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/)){const b=new Date(+m[3],+m[2]-1,+m[1]),t=new Date();let y=t.getFullYear()-b.getFullYear();const mm=t.getMonth()-b.getMonth();let mo=mm,dd=t.getDate()-b.getDate();if(dd<0)mo--;if(mo<0){y--;mo+=12}return `عمرك ${toAr(y)} سنة و${toAr(mo)} شهر. (${toAr(Math.floor((t-b)/864e5))} يوم)`}
+ if(m=n.match(/(?:كام يوم|الفرق) بين\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*(?:و|الي)\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/)){const a=new Date(+m[3],+m[2]-1,+m[1]),b=new Date(+m[6],+m[5]-1,+m[4]);return `${toAr(Math.round(Math.abs(b-a)/864e5))} يوم`}
+ if(m=n.match(/(?:عدد كلمات|عد كلمات)\s+(.+)/))return `عدد الكلمات: ${toAr(words(m[1]).length)}`;
+ if(m=n.match(/(?:اعكس|عكس)\s+(.+)/))return [...m[1]].reverse().join('');
+ if(/^(?:ans|الناتج|الجواب|النتيجه) ?([+\-*/×÷])\s*(\d+(?:\.\d+)?)$/.test(n)||/^([+\-*/×÷])\s*(\d+(?:\.\d+)?)$/.test(n)){m=n.match(/([+\-*/×÷])\s*(\d+(?:\.\d+)?)$/);if(typeof lastNum==='number'){const v=safeCalc(lastNum+m[1]+m[2]);if(v!==null){lastNum=v;return `= ${toAr(+v.toFixed(8))}`}}}
+ if(/عندي ايه (النهارده|انهارده)|برنامجي|جدولي/.test(n)){const t=tasks.filter(x=>!x.done&&x.w&&new Date(x.w).toDateString()===new Date().toDateString());return t.length?'النهاردة:\n'+t.map(x=>`• ${fmtT(new Date(x.w))} ${x.t}`).join('\n'):'مفيش مواعيد مسجلة النهاردة.'}
+ if(/(امسح|احذف|خلص) (كل )?المهام المنتهيه/.test(n)){const b=tasks.length;tasks=tasks.filter(x=>!x.done);LS.set('tasks',tasks);return `مسحت ${toAr(b-tasks.length)} مهمة منتهية.`}
+ if(/اقتراح|نصيحه|انصحني/.test(n))return habitTips();
+
+ if(/^(ملخص اليوم|صباح الفل|briefing|ابدا يومي|خطه اليوم)$/.test(n)||/ملخص (اليوم|يومي)/.test(n)){const t=new Date(),o=tasks.filter(x=>!x.done),td=o.filter(x=>x.w&&new Date(x.w).toDateString()===t.toDateString()),od=o.filter(x=>x.w&&x.w<Date.now());return `ملخص ${fmtD(t)}:\n• مهام مفتوحة: ${toAr(o.length)}\n• مواعيد النهاردة: ${toAr(td.length)}${td.length?'\n'+td.map(x=>'   - '+fmtT(new Date(x.w))+' '+x.t).join('\n'):''}\n• متأخرة: ${toAr(od.length)}\n• ملاحظاتك: ${toAr((LS.get('notes','')||'').split(/\n/).filter(Boolean).length)} سطر\n• حقائق محفوظة عنك: ${toAr(Object.keys(mem).length)}`}
+ if(/^(?:وسوم|تاجات|tags)$/.test(n)){const t=(LS.get('notes','').match(/#[\S]+/g)||[]);const f={};t.forEach(x=>f[x]=(f[x]||0)+1);const e=Object.entries(f);return e.length?'الوسوم في ملاحظاتك:\n'+e.map(([k,v])=>`${k} ×${toAr(v)}`).join('\n'):'مفيش وسوم. اكتب #كلمة في ملاحظاتك.'}
+ if(m=n.match(/(?:دور|ابحث) في (?:ملاحظاتي|مفكرتي)\s*(?:عن)?\s*(.+)/)){const L=(LS.get('notes','')||'').split(/\n/).filter(x=>norm(x).includes(m[1].trim()));return L.length?'لقيت في ملاحظاتك:\n'+L.map(x=>'• '+x).join('\n'):'مالقيتش في ملاحظاتك.'}
+ if(/^(ضيف للملاحظات|دون|سجل ملاحظه)\s+(.+)/.test(n)){m=n.match(/^(?:ضيف للملاحظات|دون|سجل ملاحظه)\s+(.+)/);const orig=q.replace(/^\S+(\s+\S+)?\s/,'');const cur=LS.get('notes','');LS.set('notes',(cur?cur+'\n':'')+m[1]);$('#notes').value=LS.get('notes','');return 'اتضافت للملاحظات.'}
+ if(lastIntent&&(m=n.match(/^(?:و|طب و|وب)\s*(\d+(?:\.\d+)?)\s*(\S+)?$/))){return lastIntent(m)}
+ if((m=n.match(/(\d+(?:\.\d+)?)\s*(?:دولار|\$)\s*(?:بكام|كام)?\s*(?:جنيه)?/))&&/جنيه|بكام|كام/.test(n)){const r=LS.get('usd',null);if(r)lastIntent=mm=>`${toAr(mm[1])} دولار ≈ ${toAr((mm[1]*r).toFixed(2))} جنيه`;return `${toAr(m[1])} دولار ≈ ${toAr((m[1]*r).toFixed(2))} جنيه (بسعر ${toAr(r)} اللي انت سجلته)`;return 'مفيش سعر صرف محفوظ. قولي "سعر الدولار 50" وأنا هحفظه (مفيش إنترنت هنا فمش بجيب أسعار حية).'}
+ if(m=n.match(/سعر (?:ال)?دولار\s*(\d+(?:\.\d+)?)/)){LS.set('usd',+m[1]);return `تمام. سجلت سعر الدولار ${toAr(m[1])} جنيه.`}
+
+ if(m=n.match(/(?:اليوم|يوم)\s*(?:ايه|كام)\s*(?:في|ف)?\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/)){return fmtD(new Date(+m[3],+m[2]-1,+m[1]))}
+ if(/(?:اخر|اخره) (?:يوم )?(?:في )?(?:ال)?شهر/.test(n)){const t=new Date();return fmtD(new Date(t.getFullYear(),t.getMonth()+1,0))}
+ if(m=n.match(/(?:اضف|زود)\s*(\d+)\s*(يوم|ايام|اسبوع|اسابيع|شهر|شهور)\s*(?:علي|على|ل)\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/)){const d=new Date(+m[5],+m[4]-1,+m[3]),k=+m[1];if(/يوم|ايام/.test(m[2]))d.setDate(d.getDate()+k);else if(/اسبوع|اسابيع/.test(m[2]))d.setDate(d.getDate()+7*k);else d.setMonth(d.getMonth()+k);return fmtD(d)}
+ if(m=n.match(/(?:حول|حوّل)\s*([\d.]+)\s*(?:ساعه|ساعات)\s*(?:الي|الى|ل)\s*(?:دقايق|دقائق|دقيقه)/))return `${toAr(+m[1]*60)} دقيقة`;
+ if(m=n.match(/(?:جذر|الجذر التربيعي(?: ل)?)\s*(\d+(?:\.\d+)?)/))return `√${toAr(m[1])} = ${toAr(+Math.sqrt(+m[1]).toFixed(6))}`;
+ if(m=n.match(/(\d+)\s*(?:اس|اُس|اوس)\s*(\d+)/))return `${toAr(m[1])}^${toAr(m[2])} = ${toAr(Math.pow(+m[1],+m[2]))}`;
+ if(m=n.match(/(?:هل|اذا كان)\s*(\d+)\s*(?:عدد )?اولي/)){const k=+m[1];let ok=k>1;for(let i=2;i*i<=k;i++)if(k%i==0){ok=false;break}return ok?`${toAr(k)} عدد أولي.`:`${toAr(k)} مش عدد أولي.`}
+ if(/بومودورو|ابدا تركيز|جلسه تركيز/.test(n)){show('study');window.__pgo(25,true);return 'بدأت جلسة تركيز ٢٥ دقيقة. هنبهك لما تخلص.'}
+
+ if(/(لخص|ملخص) (المحادثه|كلامنا|الشات)/.test(n)){const us=hist.filter(h=>h[0]==='u').map(h=>h[1]);if(!us.length)return 'لسه مفيش كلام نلخصه.';const kw=keywords(us.join(' '),6).map(x=>x[0]).join('، ');return `سألتني ${toAr(us.length)} سؤال. أكتر مواضيع اتكلمنا فيها: ${kw||'متنوعة'}.\nآخر ٣ حاجات:\n`+us.slice(-3).map(x=>'• '+x).join('\n')}
+ if(/(ايه اللي حصل|اعمل ايه) (النهارده|دلوقتي)|ابدا معايا/.test(n)){return brain('ملخص اليوم')+'\n\n'+habitTips()}
+ if(/^(تمام|ماشي|اوكي|اوك|ok|حاضر)$/.test(n))return 'تمام 👍';
+ if(/^(باي|مع السلامه|سلام|تصبح علي خير)$/.test(n))return 'مع السلامة! بياناتك محفوظة عندك على جهازك.';
+ if(/مين صنعك|مين عملك|مين برمجك/.test(n))return 'اتبنيت جوه Instinct لمحمد. شغال بقواعد وخوارزميات بسيطة، من غير ذكاء اصطناعي توليدي.';
+ if(/(بتفهم|بتعرف) (ايه|اي)|اوامرك|مساعده|help/.test(n))return 'أمثلة:\n• احسب 12*5 / و 10 (يكمل)\n• حول 5 كيلو الى باوند\n• فكرني اذاكر بكرا الساعة 5\n• عد تنازلي 10 دقايق / بومودورو\n• قسم 450 على 4 / خصم 20% على 500\n• اسمي ... / افتكر ان ... هو ...\n• ابحث في مستنداتي عن ...\n• ملخص اليوم / اقتراحات / ملخص المحادثة\n• ضيف للملاحظات ... / وسوم';
+
+ if(m=n.match(/(?:صرفت|دفعت|اشتريت)\s*(\d+(?:\.\d+)?)\s*(?:جنيه|ج)?\s*(?:علي|على|في|ل)?\s*(.*)$/)){const cat=(m[2]||'عام').trim()||'عام';exp.push({a:+m[1],c:cat,t:Date.now()});LS.set('exp',exp);bump('exp');const mt=monthTotal();return `سجلت مصروف ${toAr(m[1])} جنيه (${cat}). إجمالي الشهر ده: ${toAr(+mt.toFixed(2))} جنيه.`}
+ if(/(مصاريفي|مصروفاتي|صرفت كام|حساب المصروف)/.test(n)){if(!exp.length)return 'مفيش مصاريف مسجلة. قولي "صرفت 50 على اكل".';const mo=exp.filter(x=>new Date(x.t).getMonth()===new Date().getMonth());const by={};mo.forEach(x=>by[x.c]=(by[x.c]||0)+x.a);const tot=mo.reduce((a,b)=>a+b.a,0);return `مصاريف الشهر: ${toAr(+tot.toFixed(2))} جنيه\n`+Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`• ${k}: ${toAr(+v.toFixed(2))} (${toAr(Math.round(v/tot*100))}%)`).join('\n')}
+ if(/(امسح|صفر) (المصاريف|المصروفات)/.test(n)){exp=[];LS.set('exp',exp);return 'مسحت المصاريف.'}
+ if(m=n.match(/^(?:عادتي|عاده جديده|ضيف عاده)\s+(.+)/)){habits.push({n:m[1],d:[]});LS.set('habits',habits);return `ضفت العادة "${m[1]}". قول "خلصت ${m[1]}" كل يوم.`}
+ if(m=n.match(/^(?:خلصت|عملت)\s+(.+)/)){const h=habits.find(x=>norm(x.n)===m[1].trim());if(!h)return habits.length?'العادات عندي: '+habits.map(x=>x.n).join('، '):'مفيش عادات. قول "ضيف عاده رياضة".';const td=new Date().toDateString();if(!h.d.includes(td)){h.d.push(td);LS.set('habits',habits)}return `برافو! "${h.n}" سلسلتك ${toAr(streak(h))} يوم.`}
+ if(/^(عاداتي|العادات)$/.test(n)){return habits.length?habits.map(h=>`• ${h.n}: سلسلة ${toAr(streak(h))} يوم، ${h.d.includes(new Date().toDateString())?'✅ اتعملت النهارده':'⏳ لسه'}`).join('\n'):'مفيش عادات. قول "ضيف عاده رياضة".'}
+
+ if(m=n.match(/(?:الساعه|الوقت) كام (?:في|ف|عند)\s*(\S+)/)){const Z={السعوديه:'Asia/Riyadh',الرياض:'Asia/Riyadh',الامارات:'Asia/Dubai',دبي:'Asia/Dubai',لندن:'Europe/London',باريس:'Europe/Paris',المانيا:'Europe/Berlin',نيويورك:'America/New_York',امريكا:'America/New_York',طوكيو:'Asia/Tokyo',اليابان:'Asia/Tokyo',الصين:'Asia/Shanghai',الهند:'Asia/Kolkata',تركيا:'Europe/Istanbul',مصر:'Africa/Cairo',الكويت:'Asia/Kuwait',قطر:'Asia/Qatar',موسكو:'Europe/Moscow'};const z=Z[m[1]];if(!z)return 'مش عارف المنطقة دي. جرب: السعودية، الإمارات، لندن، نيويورك، طوكيو، تركيا، الصين...';return `الساعة في ${m[1]}: `+toAr(new Date().toLocaleTimeString('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'}))}
+ if(/التاريخ الهجري|اليوم الهجري/.test(n)){try{return 'التاريخ الهجري: '+new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{dateStyle:'full'}).format(new Date())}catch(e){return 'المتصفح ده مش بيدعم التاريخ الهجري.'}}
+ if(/(?:علي|على|لحد)\s*(رمضان|العيد|راس السنه)/.test(n)&&/كام|باقي/.test(n))return 'مواعيد المناسبات بتتغير سنويًا ومعنديش تقويم رسمي بدون إنترنت. اكتب التاريخ بنفسك: "كام يوم باقي على 1/3/2027".';
+ if(m=n.match(/(اجمع|مجموع|اطرح|اضرب)\s+(?:الارقام\s*)?([\d\s,.]+)$/)){const a=m[2].split(/[\s,]+/).filter(Boolean).map(Number);if(a.length>1){const v=m[1]==='اطرح'?a.slice(1).reduce((x,y)=>x-y,a[0]):m[1]==='اضرب'?a.reduce((x,y)=>x*y,1):a.reduce((x,y)=>x+y,0);lastNum=v;return `= ${toAr(+v.toFixed(8))}`}}
+ if(m=n.match(/(?:متوسط|معدل)\s+([\d\s,.]+)$/)){const a=m[1].split(/[\s,]+/).filter(Boolean).map(Number);if(a.length)return `المتوسط = ${toAr(+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(4))} (من ${toAr(a.length)} أرقام)`}
+ if(m=n.match(/(?:رتب|ترتيب)\s+([\d\s,.]+)$/)){const a=m[1].split(/[\s,]+/).filter(Boolean).map(Number).sort((x,y)=>x-y);return a.map(toAr).join('، ')}
+ if(/شكرا|تسلم|ميرسي/.test(n))return 'العفو! أنا في الخدمة.';
+ if(/انت مين|انت ايه|بتعمل ايه|تعمل ايه/.test(n))return 'أنا مساعد شغال بالكامل جوه متصفحك، من غير سيرفر. بحسب وأحوّل وأرتب مهامك وأفتكر حاجات عنك وأحلل النصوص. مش نموذج لغوي كبير، فمعرفتي العامة محدودة.';
+ if((m=n.match(/(?:ابحث|دور|فتش)(?: في)?(?: ملفاتي| مستنداتي)?(?: عن)?\s+(.+)/))&&/ملفاتي|مستنداتي|ابحث|دور/.test(n))return docAnswer(m[1]);
+ if(/لخص|تلخيص/.test(n)){show('text');return 'روح لتبويب "تحليل نص" والصق النص.'}
+ if(docs.length&&n.split(/\s+/).length>=2){const r=searchDocs(q,2);if(r.length&&r[0].s>1.2){bump('docq');return 'مالقيتش أمر مطابق، بس دي أقرب فقرات من مستنداتك:\n\n'+r.map(x=>`• (${x.d}) ${x.c}`).join('\n\n')}}
+ const g=guess(n);return 'مش متأكد إني فاهم. أنا مساعد مبني على قواعد (مش نموذج لغوي)، فمعرفتي العامة محدودة.'+(g?'\nقصدك: '+g+'؟':'')+'\nجرب: حسابات، تحويل وحدات، تواريخ، تذكيرات، مؤقت، "اسمي ..."، أو تبويب تحليل النص.'}
+
+
+const CMDS=['فكرني','احسب','حول','عد تنازلي','قسم','وزني وطولي','خصم','بقشيش','عمري','اختار بين','ولد باسورد','اقتراحات','مهامي','نكتة','ايه اللي تعرفه عني','كام الساعة','اسمي','افتكر ان','ابحث في مستنداتي عن','اعكس','عدد كلمات','رقم عشوائي بين'];
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function guess(n){const w=n.split(/\s+/);let best=null,bd=9;CMDS.forEach(c=>{const nc=norm(c);const k=nc.split(' ').length;const head=w.slice(0,k).join(' ');const dd=lev(head,nc);if(dd<bd&&dd<=Math.max(1,Math.floor(nc.length/4))){bd=dd;best=c}});return best}
+function habitTips(){const u=usage,h=u._h||{},o=[];const tot=Object.values(h).reduce((a,b)=>a+b,0);if(tot<5)return 'لسه معرفش كفاية عن عاداتك. استخدمني كام يوم وهقترح عليك.';
+ const best=+Object.entries(h).sort((a,b)=>b[1]-a[1])[0][0];o.push(`أكتر وقت بتشتغل معايا فيه حوالي الساعة ${toAr(best)}. ممكن أفكرك بمهامك الأساسية قبله.`);
+ const open=tasks.filter(x=>!x.done);if(open.length>5)o.push(`عندك ${toAr(open.length)} مهمة مفتوحة. اختار ٣ بس لليوم.`);
+ const od=open.filter(x=>x.w&&x.w<Date.now());if(od.length)o.push(`${toAr(od.length)} مهمة عدّى ميعادها. راجعها.`);
+ if((u.calc||0)>=5)o.push('بتحسب كتير. تقدر تكتب "+ 5" بعد أي نتيجة وأنا أكمل عليها.');
+ if(!(u.mem))o.push('جرب "اسمي ..." و"افتكر إن ... هو ..." عشان أفتكر حاجات عنك.');
+ if(docs.length===0)o.push('ضيف مستنداتك في تبويب "مستنداتي" وابحث فيها بسرعة.');
+ return 'اقتراحات من استخدامك (إحصائيات محلية، مش ذكاء توليدي):\n'+o.map(x=>'• '+x).join('\n')}
+function go(){const v=$('#inp').value;if(!v.trim())return;add('u',v);$('#inp').value='';bump('msg');const ty=document.createElement('div');ty.className='m b typing';ty.textContent='...';$('#msgs').appendChild(ty);$('#msgs').scrollTop=1e9;setTimeout(()=>{ty.remove();let r;try{r=brain(v)}catch(e){r='حصل خطأ: '+e.message}add('b',r);say(r);const qs=quick(r);if(qs.length){const w=document.createElement('div');w.className='chips';qs.forEach(x=>{const b=document.createElement('button');b.className='s';b.textContent=x;b.onclick=()=>{$('#inp').value=x;go();w.remove()};w.appendChild(b)});$('#msgs').appendChild(w);$('#msgs').scrollTop=1e9}},220+Math.random()*200)}
+$('#send').onclick=go;$('#inp').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('#mic').style.display='none';else $('#mic').onclick=()=>{const r=new SR();r.lang='ar-EG';r.onresult=e=>{$('#inp').value=e.results[0][0].transcript;go()};r.onerror=()=>add('b','تعذر الميكروفون.',false);r.start()};
+function addTask(t,w){tasks.push({id:Date.now()+Math.random(),t,w:w?w.getTime():null,done:false,fired:false});LS.set('tasks',tasks);renderTasks()}
+function renderTasks(){const L=$('#tlist');L.innerHTML='';tasks.forEach(t=>{const d=document.createElement('div');d.className='item'+(t.done?' done':'');d.innerHTML='<input type="checkbox"><span></span><button class="s">حذف</button>';d.querySelector('input').checked=t.done;d.querySelector('span').textContent=t.t+(t.w?'  ⏰ '+fmtD(new Date(t.w))+' '+fmtT(new Date(t.w)):'');d.querySelector('input').onchange=e=>{t.done=e.target.checked;LS.set('tasks',tasks);renderTasks()};d.querySelector('button').onclick=()=>{tasks=tasks.filter(x=>x!==t);LS.set('tasks',tasks);renderTasks()};L.appendChild(d)});if(!tasks.length)L.innerHTML='<p class="note">مفيش مهام.</p>'}
+$('#tadd').onclick=()=>{const v=$('#tin').value.trim();if(!v)return;addTask(stripWhen(v)||v,parseWhen(v));$('#tin').value='';bump('task')};
+$('#notes').value=LS.get('notes','');$('#notes').oninput=e=>LS.set('notes',e.target.value);
+setInterval(()=>{const now=Date.now();tasks.forEach(t=>{if(t.w&&!t.done&&!t.fired&&t.w<=now){t.fired=true;LS.set('tasks',tasks);add('b','⏰ تذكير: '+t.t);try{if(window.Notification&&Notification.permission==='granted')new Notification('تذكير',{body:t.t})}catch(e){}}})},15000);
+const STOP=new Set(norm('في من على علي الى الي عن مع هذا هذه هذي ذلك التي الذي ان انه انها كان كانت هو هي هم ما لا لم لن قد كل او ثم لكن بعد قبل عند هنا هناك اللي ده دي دول ايه انا انت احنا كمان بس يعني برضو لما لو اذا حتي ايضا فقط كام').split(' '));
+const words=t=>norm(t).toLowerCase().match(/[\u0600-\u06FFa-z0-9]+/g)||[];
+const sents=t=>t.replace(/\r/g,'').split(/(?<=[.!?؟\n])\s*/).map(s=>s.trim()).filter(s=>s.length>8);
+function keywords(t,k=10){const f={};words(t).forEach(w=>{if(w.length>2&&!STOP.has(w))f[w]=(f[w]||0)+1});return Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,k)}
+function summarize(t,k=3){const S=sents(t);if(S.length<=k)return S.map(s=>'• '+s).join('\n');const df={};S.forEach(s=>new Set(words(s)).forEach(w=>df[w]=(df[w]||0)+1));const sc=S.map((s,i)=>{const w=words(s).filter(x=>x.length>2&&!STOP.has(x));let v=0;w.forEach(x=>v+=Math.log(1+S.length/df[x]));v=v/Math.sqrt(w.length||1);if(i===0)v*=1.3;return[i,v]});return sc.sort((a,b)=>b[1]-a[1]).slice(0,k).sort((a,b)=>a[0]-b[0]).map(x=>'• '+S[x[0]]).join('\n')}
+function analyze(act){const t=$('#txt').value;if(!t.trim())return 'الصق نص الأول.';bump('text');
+ if(act==='sum')return 'الملخص:\n'+summarize(t,Math.max(2,Math.min(5,Math.round(sents(t).length/4))));
+ if(act==='kw')return keywords(t,12).map(([w,c])=>`${w} ×${toAr(c)}`).join('  •  ');
+ if(act==='stats'){const w=words(t);return `الكلمات: ${toAr(w.length)}\nالأحرف: ${toAr(t.length)}\nالجمل: ${toAr(sents(t).length)}\nكلمات مميزة: ${toAr(new Set(w).size)}\nوقت القراءة تقريبًا: ${toAr(Math.max(1,Math.round(w.length/180)))} دقيقة`}
+ if(act==='tasks'){const L=t.split(/\n|(?<=[.؟!])\s/).filter(s=>/(لازم|يجب|محتاج|مطلوب|ضروري|هات|اعمل|ابعت|راجع|خلص)/.test(norm(s)));return L.length?'مهام مقترحة:\n'+L.map(s=>'☐ '+s.trim()).join('\n'):'مالقيتش جمل بتدل على مهام.'}
+ if(act==='nums'){const n=(norm(t).match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);if(!n.length)return 'مفيش أرقام.';const s=n.reduce((a,b)=>a+b,0);return `عدد الأرقام: ${toAr(n.length)}\nالمجموع: ${toAr(+s.toFixed(4))}\nالمتوسط: ${toAr(+(s/n.length).toFixed(4))}\nأكبر: ${toAr(Math.max(...n))}  أصغر: ${toAr(Math.min(...n))}`}
+ if(act==='csv'){const rows=t.trim().split(/\n/).map(r=>r.split(/[,;\t]/).map(x=>x.trim()));const head=rows[0],body=rows.slice(1);let o=`الصفوف: ${toAr(body.length)}  الأعمدة: ${toAr(head.length)}\n`;head.forEach((h,i)=>{const v=body.map(r=>r[i]||'');const nums=v.map(x=>parseFloat(norm(x))).filter(x=>!isNaN(x));if(nums.length&&nums.length>=v.length*.7){const s=nums.reduce((a,b)=>a+b,0);o+=`\n${h}: مجموع ${toAr(+s.toFixed(2))} | متوسط ${toAr(+(s/nums.length).toFixed(2))} | أقل ${toAr(Math.min(...nums))} | أكبر ${toAr(Math.max(...nums))}`}else{const f={};v.forEach(x=>f[x]=(f[x]||0)+1);const top=Object.entries(f).sort((a,b)=>b[1]-a[1])[0];o+=`\n${h}: ${toAr(Object.keys(f).length)} قيمة مختلفة، الأشهر "${top?top[0]:''}"`}});return o}
+ if(act==='clean')return t.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').replace(/\s+([،.؟!])/g,'$1').trim()}
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{$('#tout').textContent=analyze(b.dataset.act)});
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#txt').value=String(r.result).slice(0,300000);$('#tout').textContent='اتحمّل: '+f.name};r.readAsText(f)};
+function write(){const t=$('#wtype').value,to=$('#wto').value||'السيد المحترم',sub=$('#wsub').value||'الموضوع',me=$('#wme').value||mem['الاسم']||'';bump('write');
+ const T={email:`السيد/ ${to} المحترم،\nتحية طيبة وبعد،\n\nأكتب إليكم بخصوص: ${sub}.\nأرجو التكرم بالاطلاع والإفادة في أقرب وقت ممكن.\n\nشاكرًا لكم حسن تعاونكم،\nوتفضلوا بقبول فائق الاحترام والتقدير،\n${me}`,
+ leave:`السيد/ ${to} المحترم،\nتحية طيبة وبعد،\n\nأتقدم بطلب الحصول على إجازة، وذلك بسبب: ${sub}.\nوأتعهد بتسليم ما لدي من أعمال قبل الإجازة.\n\nوتفضلوا بقبول فائق الاحترام،\n${me}\nالتاريخ: ${fmtD(new Date())}`,
+ complaint:`السيد/ ${to} المحترم،\nتحية طيبة وبعد،\n\nأتقدم بشكوى بخصوص: ${sub}.\nوأرجو التكرم بالتحقيق في الأمر واتخاذ ما يلزم، ومتابعتي بالنتيجة.\n\nمع الشكر،\n${me}\n${fmtD(new Date())}`,
+ thanks:`عزيزي ${to}،\n\nأردت أن أشكرك من قلبي على ${sub}. كان لذلك أثر كبير وجميل عندي.\n\nمع خالص الامتنان،\n${me}`,
+ cv:`${me||'أنا'}، ${sub}. أتميز بالالتزام وسرعة التعلم والعمل ضمن فريق، وأسعى دائمًا لتطوير مهاراتي.`,
+ apology:`عزيزي ${to}،\n\nأعتذر لك بصدق عن ${sub}. أتحمل مسؤولية ما حدث، وأعدك بتجنب تكراره.\n\nمع خالص الاعتذار،\n${me}`};
+ $('#wout').textContent=T[t]}
+$('#wgo').onclick=write;$('#wcopy').onclick=()=>{try{navigator.clipboard.writeText($('#wout').textContent)}catch(e){}};
+
+function hourChart(){const h=usage._h||{};const mx=Math.max(1,...Object.values(h));let o='<div style="display:flex;align-items:flex-end;gap:2px;height:70px;direction:ltr">';for(let i=0;i<24;i++){const v=h[i]||0;o+=`<div title="${i}:00 = ${v}" style="flex:1;background:var(--ac);opacity:${v?1:.15};height:${Math.max(3,v/mx*100)}%"></div>`}return o+'</div><div class="note" style="display:flex;justify-content:space-between;direction:ltr"><span>0</span><span>12</span><span>23</span></div>'}
+function renderMe(){const hrs=usage._h||{};const names={msg:'رسائل',calc:'حسابات',task:'مهام',text:'تحليل نصوص',write:'كتابة',mem:'حقائق محفوظة',joke:'نكت',docq:'أسئلة على مستنداتك',timer:'مؤقتات',pomo:'جلسات تركيز',chart:'رسوم بيانية',exp:'مصاريف مسجلة'};let h='';Object.keys(names).forEach(k=>{if(usage[k])h+=`<div>${names[k]}: ${toAr(usage[k])}</div><div class="bar"><i style="width:${Math.min(100,usage[k]*10)}%"></i></div>`});const tot=Object.values(hrs).reduce((a,b)=>a+b,0);if(tot>2){const best=Object.entries(hrs).sort((a,b)=>b[1]-a[1])[0][0];h+=`<p>أكتر وقت بتستخدمني فيه: حوالي الساعة ${toAr(best)}.</p>`}
+ $('#learn').innerHTML=(Object.keys(usage._h||{}).length?'<div class="note">نشاطك على مدار اليوم (بالساعة):</div>'+hourChart():'')+(h||'لسه بتعرّف عليك. استخدمني شوية.')+'<div class="out" style="margin-top:10px">'+habitTips().replace(/</g,'&lt;')+'</div>';
+ const k=Object.keys(mem);$('#mem').innerHTML=k.length?'<table>'+k.map(()=>'<tr><td></td><td></td><td><button class="s">نسيان</button></td></tr>').join('')+'</table>':'<p class="note">الذاكرة فاضية.</p>';
+ document.querySelectorAll('#mem tr').forEach((tr,i)=>{tr.children[0].textContent=k[i];tr.children[1].textContent=mem[k[i]];tr.querySelector('button').onclick=()=>{delete mem[k[i]];LS.set('mem',mem);renderMe()}})}
+$('#export').onclick=()=>{const b=new Blob([JSON.stringify({mem,usage,tasks,docs,exp,habits,notes:LS.get('notes','')},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='my-assistant-data.json';a.click()};
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.mem)LS.set('mem',d.mem);if(d.usage)LS.set('usage',d.usage);if(d.tasks)LS.set('tasks',d.tasks);if(d.notes!==undefined)LS.set('notes',d.notes);if(d.docs)LS.set('docs',d.docs);if(d.exp)LS.set('exp',d.exp);if(d.habits)LS.set('habits',d.habits);location.reload()}catch(x){alert('ملف غير صالح')}};r.readAsText(f)};
+$('#wipe').onclick=()=>{if(confirm('تمسح كل بياناتك؟')){Object.keys(localStorage).filter(k=>k.startsWith('ai_')).forEach(k=>localStorage.removeItem(k));location.reload()}};
+
+/* docs: BM25 search */
+let docs=LS.get('docs',[]);docs=docs.filter(x=>x&&typeof x==='object'&&typeof x.text==='string');
+function chunks(t){const parts=t.replace(/\r/g,'').split(/\n{2,}/).map(x=>x.trim()).filter(x=>x.length>15);const out=[];parts.forEach(p=>{if(p.length<400)out.push(p);else{let cur='';sents(p).forEach(x=>{if((cur+x).length>350){out.push(cur.trim());cur=''}cur+=x+' '});if(cur.trim())out.push(cur.trim())}});return out}
+function searchDocs(q,k=3){const Q=words(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length||!docs.length)return[];const all=[];docs.forEach(d=>chunks(d.text).forEach(c=>all.push({d:d.name,c,w:words(c)})));if(!all.length)return[];const N=all.length,avg=all.reduce((a,x)=>a+x.w.length,0)/N;const df={};all.forEach(x=>new Set(x.w).forEach(w=>df[w]=(df[w]||0)+1));
+ const stem=w=>{w=w.replace(/^(وال|بال|لل|ال)/,'');if(w.length>4)w=w.replace(/(ات|ان|ين|ون|ها)$/,'');if(w.length>3)w=w.replace(/[اهيو]$/,'');return w};
+ all.forEach(x=>{const tf={};x.w.forEach(w=>{tf[stem(w)]=(tf[stem(w)]||0)+1});let sc=0;Q.map(stem).forEach(w=>{const f=tf[w]||0;if(!f)return;const dfw=Object.keys(df).filter(z=>stem(z)===w).length||1;const idf=Math.log(1+(N-dfw+.5)/(dfw+.5));sc+=idf*(f*2.2)/(f+1.2*(.25+.75*x.w.length/avg))});x.s=sc});
+ return all.filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)}
+function docAnswer(q){bump('docq');const r=searchDocs(q);if(!r.length)return docs.length?'مالقيتش حاجة قريبة من سؤالك في مستنداتك.':'مفيش مستندات محفوظة. ضيف مستندات من تبويب "مستنداتي".';return r.map((x,i)=>`${toAr(i+1)}) من "${x.d}":\n${x.c}`).join('\n\n')}
+function renderDocs(){const L=$('#dlist');L.innerHTML='';docs.forEach((d,i)=>{const e=document.createElement('div');e.className='item';e.innerHTML='<span></span><button class="s">حذف</button>';e.querySelector('span').textContent=d.name+' ('+toAr(words(d.text).length)+' كلمة)';e.querySelector('button').onclick=()=>{docs.splice(i,1);LS.set('docs',docs);renderDocs()};L.appendChild(e)});if(!docs.length)L.innerHTML='<p class="note">مفيش مستندات.</p>'}
+function addDoc(name,text){if(!text.trim())return;docs.push({name:name||('مستند '+toAr(docs.length+1)),text:text.slice(0,200000)});try{LS.set('docs',docs)}catch(e){}renderDocs()}
+$('#dadd').onclick=()=>{addDoc($('#dname').value,$('#dtext').value);$('#dname').value='';$('#dtext').value=''};
+$('#dask').onclick=()=>{$('#dout').textContent=docAnswer($('#dq').value)};
+$('#dq').addEventListener('keydown',e=>{if(e.key==='Enter')$('#dask').click()});
+$('#dfile').onchange=e=>{[...e.target.files].forEach(f=>{const r=new FileReader();r.onload=()=>addDoc(f.name,String(r.result));r.readAsText(f)})};
+renderDocs();
+
+let speak=LS.get('speak',false);function setSpk(){$('#spk').textContent=speak?'🔊':'🔇'}setSpk();
+$('#spk').onclick=()=>{speak=!speak;LS.set('speak',speak);setSpk();if(!('speechSynthesis' in window))add('b','المتصفح ده مش بيدعم القراءة الصوتية.',false)};
+function say(t){if(!speak||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[•\n]+/g,'. '));u.lang='ar-EG';speechSynthesis.speak(u)}catch(e){}}
+function quick(r){const q=[];if(/سجلت/.test(r))q.push('مهامي');if(/المؤقت/.test(r))q.push('عندي ايه النهارده');if(/مش متأكد/.test(r))q.push('اقتراحات','ملخص اليوم');if(/الكيلو|باوند/.test(r))q.push('و 10');if(/حفظت اسمك/.test(r))q.push('ايه اللي تعرفه عني؟');return q.slice(0,3)}
+if(LS.get('light',false))document.body.classList.add('light');$('#theme').onclick=()=>{const l=document.body.classList.toggle('light');LS.set('light',l)};$('#clr').onclick=()=>{if(confirm('تمسح المحادثة؟')){hist=[];LS.set('hist',hist);$('#msgs').innerHTML='';add('b','تم مسح المحادثة.',false)}};
+
+/* pomodoro */
+let pt=null,pend=0;const pd=LS.get('pomo',{d:new Date().toDateString(),n:0});if(pd.d!==new Date().toDateString()){pd.d=new Date().toDateString();pd.n=0}
+function pshow(){const r=Math.max(0,Math.round((pend-Date.now())/1000));$('#pomo').textContent=toAr(String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0'));$('#pinfo').textContent='جلسات مكتملة اليوم: '+toAr(pd.n);return r}
+function pgo(min,focus){clearInterval(pt);pend=Date.now()+min*6e4;pshow();pt=setInterval(()=>{if(pshow()<=0){clearInterval(pt);if(focus){pd.n++;LS.set('pomo',pd);bump('pomo')}pshow();add('b',focus?'⏱️ خلصت جلسة تركيز. خد راحة 5 دقايق.':'⏱️ الراحة خلصت. نكمل؟');try{if(window.Notification&&Notification.permission==='granted')new Notification('بومودورو',{body:focus?'خلصت الجلسة':'الراحة خلصت'})}catch(e){}}},500)}
+$('#pstart').onclick=()=>pgo(25,true);$('#pbreak').onclick=()=>pgo(5,false);$('#pstop').onclick=()=>{clearInterval(pt);pend=Date.now()+25*6e4;pshow()};pend=Date.now()+25*6e4;pshow();
+window.__pgo=pgo;
+/* quiz */
+let qa=null,qc=0,qt=0;
+function mkq(){const pool=[];docs.forEach(d=>sents(d.text).forEach(x=>{const w=x.split(/\s+/);const c=w.map((z,i)=>[z,i]).filter(([z])=>norm(z).length>=4&&!STOP.has(norm(z))&&!/\d/.test(z));if(w.length>=5&&c.length)pool.push({x,w,c,d:d.name})}));if(!pool.length)return null;const p=pool[Math.floor(Math.random()*pool.length)];const [ans,idx]=p.c[Math.floor(Math.random()*p.c.length)];const allw=[...new Set(pool.flatMap(q=>q.c.map(z=>z[0])))].filter(z=>z!==ans);const opts=[ans];while(opts.length<4&&allw.length){opts.push(allw.splice(Math.floor(Math.random()*allw.length),1)[0])}opts.sort(()=>Math.random()-.5);const q=p.w.map((z,i)=>i===idx?'_____':z).join(' ');return{q,ans,opts,src:p.d}}
+function qnext(){qa=mkq();const o=$('#qopts');o.innerHTML='';if(!qa){$('#qbox').textContent='ضيف مستندات فيها جمل أطول (٥ كلمات على الأقل).';return}$('#qbox').textContent=qa.q+'\n(من: '+qa.src+')';qa.opts.forEach(x=>{const b=document.createElement('button');b.className='s';b.style.margin='4px';b.textContent=x;b.onclick=()=>{qt++;if(x===qa.ans){qc++;$('#qbox').textContent='✅ صح! '+qa.q.replace('_____',qa.ans)}else $('#qbox').textContent='❌ غلط. الصح: '+qa.ans+'\n'+qa.q.replace('_____',qa.ans);$('#qscore').textContent='النتيجة: '+toAr(qc)+' من '+toAr(qt);o.innerHTML='';const nb=document.createElement('button');nb.className='p';nb.textContent='السؤال اللي بعده';nb.onclick=qnext;o.appendChild(nb)};o.appendChild(b)})}
+$('#qgo').onclick=()=>{qc=0;qt=0;$('#qscore').textContent='';qnext()};
+
+function drawChart(){const t=$('#txt').value.trim();const cv=$('#cv');if(!t){$('#tout').textContent='الصق CSV الأول (عمود تصنيف وعمود أرقام).';return}
+ const rows=t.split(/\n/).map(r=>r.split(/[,;\t]/).map(x=>x.trim()));const head=rows[0],body=rows.slice(1).filter(r=>r.length>1);let ni=-1;for(let i=head.length-1;i>=0;i--){if(body.length&&body.every(r=>!isNaN(parseFloat(norm(r[i]||''))))){ni=i;break}}
+ if(ni<0||!body.length){$('#tout').textContent='مالقيتش عمود أرقام.';return}
+ const li=ni===0?1:0;const lab=body.map(r=>r[li]||''),val=body.map(r=>parseFloat(norm(r[ni])));const mx=Math.max(...val,1);
+ cv.style.display='block';const c=cv.getContext('2d');c.clearRect(0,0,640,300);const st=getComputedStyle(document.body);c.font='14px sans-serif';c.textAlign='center';
+ const n=val.length,bw=Math.min(70,520/n);const x0=(640-n*(bw+10))/2;
+ val.forEach((v,i)=>{const h=v/mx*210,x=x0+i*(bw+10),y=250-h;c.fillStyle=st.getPropertyValue('--ac');c.fillRect(x,y,bw,h);c.fillStyle=st.getPropertyValue('--tx');c.fillText(String(v),x+bw/2,y-6);c.fillText(lab[i].slice(0,9),x+bw/2,272)});
+ $('#tout').textContent='رسم عمود "'+head[ni]+'" حسب "'+head[li]+'" ('+toAr(n)+' صف)';bump('chart')}
+$('#chartbtn').onclick=drawChart;
+
+function renderLife(){const mo=exp.filter(x=>new Date(x.t).getMonth()===new Date().getMonth());const by={};mo.forEach(x=>by[x.c]=(by[x.c]||0)+x.a);const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]);const cv=$('#ecv'),c=cv.getContext('2d');c.clearRect(0,0,640,220);const st=getComputedStyle(document.body);c.font='14px sans-serif';c.textAlign='left';const mx=Math.max(1,...ent.map(e=>e[1]));ent.slice(0,6).forEach(([k,v],i)=>{const w=v/mx*430;c.fillStyle=st.getPropertyValue('--ac');c.fillRect(150,14+i*34,w,24);c.fillStyle=st.getPropertyValue('--tx');c.textAlign='right';c.fillText(k.slice(0,14),140,32+i*34);c.textAlign='left';c.fillText(String(+v.toFixed(2)),156+w,32+i*34)});if(!ent.length){c.fillStyle=st.getPropertyValue('--mut');c.textAlign='center';c.fillText('مفيش مصاريف الشهر ده',320,110)}
+ const L=$('#elist');L.innerHTML='<p class="note">الإجمالي: '+toAr(+mo.reduce((a,b)=>a+b.a,0).toFixed(2))+' جنيه</p>';exp.slice(-5).reverse().forEach(x=>{const d=document.createElement('div');d.className='item';d.innerHTML='<span></span><button class="s">حذف</button>';d.querySelector('span').textContent=toAr(x.a)+' • '+x.c+' • '+toAr(new Date(x.t).getDate())+'/'+toAr(new Date(x.t).getMonth()+1);d.querySelector('button').onclick=()=>{exp=exp.filter(y=>y!==x);LS.set('exp',exp);renderLife()};L.appendChild(d)});
+ const H=$('#hlist');H.innerHTML='';habits.forEach((h,i)=>{const td=new Date().toDateString(),done=h.d.includes(td);const d=document.createElement('div');d.className='item'+(done?' done':'');d.innerHTML='<input type="checkbox"><span></span><button class="s">حذف</button>';d.querySelector('input').checked=done;d.querySelector('span').textContent=h.n+'  🔥'+toAr(streak(h));d.querySelector('input').onchange=e=>{if(e.target.checked){if(!h.d.includes(td))h.d.push(td)}else h.d=h.d.filter(z=>z!==td);LS.set('habits',habits);renderLife()};d.querySelector('button').onclick=()=>{habits.splice(i,1);LS.set('habits',habits);renderLife()};H.appendChild(d)});if(!habits.length)H.innerHTML='<p class="note">مفيش عادات.</p>'}
+$('#eadd').onclick=()=>{const a=parseFloat($('#ea').value);if(!a)return;exp.push({a,c:$('#ec').value.trim()||'عام',t:Date.now()});LS.set('exp',exp);$('#ea').value='';$('#ec').value='';bump('exp');renderLife()};
+$('#hadd').onclick=()=>{const v=$('#hn').value.trim();if(!v)return;habits.push({n:v,d:[]});LS.set('habits',habits);$('#hn').value='';renderLife()};
+hist.forEach(([r,t])=>add(r,t,false));if(!hist.length)add('b','نصايح سريعة: اكتب "ملخص اليوم" أو "فكرني ... بكرا الساعة ٥" أو "عد تنازلي ٥ دقايق". اضغط 🔊 عشان أقرا الردود بصوت، و🌓 للوضع الفاتح.',false);if(!hist.length)add('b','أهلا! أنا مساعدك الذكي. شغال كله جوه متصفحك، ومفيش بيانات بتخرج من جهازك. جرب الأزرار اللي تحت أو اكتب سؤالك.');
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ===== R19: يومي (هجري + مواقيت صلاة + محوّل) ===== */
+const HM=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+function hijriOf(d){try{const u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12));const p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).formatToParts(u);const g=k=>{const x=p.find(y=>y.type===k);return x?+x.value:0};const o={y:g('year'),m:g('month'),d:g('day')};return(o.y&&o.m&&o.d)?o:null}catch(e){return null}}
+function hijriToDate(hy,hm,hd){if(!(hy>=1310&&hy<=1560&&hm>=1&&hm<=12&&hd>=1&&hd<=30))return null;const est=Date.UTC(1882,10,12)+Math.round(((hy-1300)*354.36707+(hm-1)*29.53059+(hd-1))*864e5);for(let i=-50;i<=50;i++){const u=new Date(est+i*864e5);const h=hijriOf(u);if(h&&h.y===hy&&h.m===hm&&h.d===hd)return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate())}return null}
+function hijriStr(d){const h=hijriOf(d||new Date());return h?toAr(h.d)+' '+HM[h.m-1]+' '+toAr(h.y):'غير متاح'}
+const HEV=[[1,1,'رأس السنة الهجرية'],[1,10,'عاشوراء'],[3,12,'المولد النبوي'],[9,1,'١ رمضان'],[9,27,'ليلة القدر (المرجّحة)'],[10,1,'عيد الفطر'],[12,9,'يوم عرفة'],[12,10,'عيد الأضحى']];
+function dayStart(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function daysTo(dt){return Math.round((dayStart(dt)-dayStart(new Date()))/864e5)}
+function upcomingHijri(k=5){const t=dayStart(new Date()),cur=hijriOf(t),out=[];if(!cur)return out;for(let hy=cur.y;hy<=cur.y+2;hy++)HEV.forEach(([m,d,n])=>{const dt=hijriToDate(hy,m,d);if(dt&&dt>=t)out.push({n,dt})});out.sort((a,b)=>a.dt-b.dt);return out.slice(0,k)}
+const PCITY={'القاهرة':[30.0444,31.2357],'الإسكندرية':[31.2001,29.9187],'الجيزة':[30.0131,31.2089],'شبرا الخيمة':[30.1286,31.2422],'بورسعيد':[31.2653,32.3019],'السويس':[29.9668,32.5498],'المنصورة':[31.0409,31.3785],'طنطا':[30.7865,31.0004],'أسيوط':[27.1809,31.1837],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998],'الإسماعيلية':[30.5965,32.2715],'دمياط':[31.4165,31.8133],'الزقازيق':[30.5877,31.502],'المنيا':[28.1099,30.7503],'سوهاج':[26.5591,31.6957],'شرم الشيخ':[27.9158,34.33],'الغردقة':[27.2579,33.8116],'مرسى مطروح':[31.3543,27.2373],'الفيوم':[29.3084,30.8428],'بني سويف':[29.0661,31.0994],'قنا':[26.1551,32.716],'دمنهور':[31.0341,30.4682],'كفر الشيخ':[31.1107,30.9388],'بنها':[30.4667,31.1833],'العريش':[31.1316,33.7984]};
+const dsin=x=>Math.sin(x*Math.PI/180),dcos=x=>Math.cos(x*Math.PI/180);
+function sunNoaa(y,m,d){const N=Math.floor((Date.UTC(y,m,d)-Date.UTC(y,0,0))/864e5);const g=2*Math.PI/365*(N-1);const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);return{eq,dec}}
+function hourAng(alt,lat,dec){const c=(dsin(alt)-dsin(lat)*Math.sin(dec))/(dcos(lat)*Math.cos(dec));if(c>1||c<-1)return null;return Math.acos(c)*180/Math.PI}
+function tzOffMins(d){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d);const g=k=>{const x=p.find(y=>y.type===k);return x?+x.value:0};const asUTC=Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'),g('second'));return Math.round((asUTC-d.getTime())/60000)}catch(e){return 120}}
+function prayerTimes(date,lat,lng){const t=new Date(date),{eq,dec}=sunNoaa(t.getFullYear(),t.getMonth(),t.getDate());const tz=tzOffMins(t)/60;const noon=720-4*lng-eq+tz*60;const mk=m=>m==null?null:new Date(t.getFullYear(),t.getMonth(),t.getDate(),0,Math.round(m));const h0=hourAng(-0.833,lat,dec),hF=hourAng(-19.5,lat,dec),hI=hourAng(-17.5,lat,dec);const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(lat-dec*180/Math.PI)*Math.PI/180)))*180/Math.PI;const hA=hourAng(asrAlt,lat,dec);return{fajr:mk(noon-4*hF),sunrise:mk(noon-4*h0),dhuhr:mk(noon+1),asr:mk(noon+4*hA),maghrib:mk(noon+4*h0+1),isha:mk(noon+4*hI)}}
+const PNAMES=[['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
+function nextPrayer(pt,lat,lng){const now=Date.now();for(const[k,n]of PNAMES){if(pt[k]&&pt[k].getTime()>now)return{k,n,t:pt[k]}}const t=new Date();t.setDate(t.getDate()+1);const p2=prayerTimes(t,lat,lng);return{k:'fajr',n:'الفجر (بكرة)',t:p2.fajr}}
+
+/* ===== R19: واجهة تبويب "يومي" ===== */
+function notify(title,body){try{if(!window.Notification||Notification.permission!=='granted')return;const fb=()=>{try{new Notification(title,{body})}catch(e){}};if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(r=>{try{r.showNotification(title,{body,tag:'ai-'+Date.now(),dir:'rtl',lang:'ar'})}catch(e){fb()}}).catch(fb)}else fb()}catch(e){}}
+const DAYCITY=()=>LS.get('pcity','القاهرة');
+function dayLatLng(){const g=LS.get('pgps',null);if(g&&Array.isArray(g)&&g.length===2)return g;return PCITY[DAYCITY()]||PCITY['القاهرة']}
+function fmtDur(ms){const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return(h?toAr(h)+' ساعة ':'')+(r?toAr(r)+' دقيقة':'')||'دقيقة'}
+function buildDayTab(){
+ const s=document.createElement('section');s.className='pane';s.id='p-day';
+ s.innerHTML=`<div class="page">
+ <h3>🗓️ النهاردة</h3><div class="out" id="dayToday">…</div>
+ <h3>🔄 حوّل تاريخ (هجري ⇄ ميلادي)</h3>
+ <div class="row" style="padding:0;background:none"><input id="hgIn" placeholder="1448/9/1 هجري  أو  2027-02-08"><button class="p" id="hgGo">حوّل</button></div>
+ <div class="out" id="hgOut">اكتب تاريخ هجري (سنة/شهر/يوم) أو ميلادي وأنا أحوّله.</div>
+ <h3>🕌 مواقيت الصلاة</h3>
+ <div class="row" style="padding:0;background:none"><select id="pcity" class="s"></select><button class="s" id="pgps">📍 موقعي</button></div>
+ <div class="out" id="pray">…</div>
+ <p class="note">حساب فلكي أوفلاين (طريقة الهيئة المصرية العامة للمساحة: الفجر ١٩.٥°، العشاء ١٧.٥°). تقريبي ±٣ دقايق ومش بديل عن أذان مسجدك.</p>
+ <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="s" id="pnEnable">🔔 فعّل التنبيهات</button><button class="s" id="pnSet">نبهني قبل الصلاة ١٠ دقايق</button></div>
+ <div class="note" id="pnInfo"></div>
+ <h3>📅 المناسبات الجاية</h3><div id="dayEv"></div>
+ </div>`;
+ document.querySelector('main').appendChild(s);
+ const b=document.createElement('button');b.textContent='🕌 يومي';b.dataset.id='day';b.onclick=()=>show('day');document.querySelector('#tabs').appendChild(b);
+ const sel=s.querySelector('#pcity');
+ Object.keys(PCITY).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
+ sel.value=DAYCITY();sel.onchange=()=>{LS.set('pcity',sel.value);LS.set('pgps',null);renderDay()};
+ s.querySelector('#pgps').onclick=()=>{if(!navigator.geolocation)return alert('المتصفح مش بيدعم تحديد الموقع');navigator.geolocation.getCurrentPosition(p=>{LS.set('pgps',[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)]);renderDay();alert('اتحدد موقعك. المواقيت اتحسبت على إحداثياتك.')},()=>alert('مقدرتش أجيب موقعك. اختار مدينتك من القايمة.'),{timeout:10000,maximumAge:600000})};
+ s.querySelector('#hgGo').onclick=()=>{s.querySelector('#hgOut').textContent=convDate(s.querySelector('#hgIn').value)};
+ s.querySelector('#hgIn').addEventListener('keydown',e=>{if(e.key==='Enter')s.querySelector('#hgGo').click()});
+ s.querySelector('#pnEnable').onclick=async()=>{if(!window.Notification)return alert('المتصفح مش بيدعم التنبيهات');const p=await Notification.requestPermission();pnInfo();if(p==='granted')notify('تم تفعيل التنبيهات ✅','هنبهك بمواقيت الصلاة والتذكيرات طالما الصفحة مفتوحة.')};
+ s.querySelector('#pnSet').onclick=()=>{const on=!LS.get('prayOn',false);LS.set('prayOn',on);pnInfo();if(on)notify('اتفعّل تنبيه الصلاة','هنبهك قبل كل صلاة بـ١٠ دقايق.')};
+ renderDay();
+}
+function pnInfo(){const e=document.querySelector('#pnInfo');if(!e)return;const on=LS.get('prayOn',false),perm=window.Notification?Notification.permission:'unsupported';e.textContent='التنبيهات: '+(perm==='granted'?'مفعّلة في المتصفح':perm==='denied'?'مرفوضة من إعدادات المتصفح':perm==='unsupported'?'مش مدعومة':'لسه محتاجة تفعيل')+' • تنبيه الصلاة: '+(on?'شغال':'مقفول')+'\n(التنبيه بيشتغل والصفحة مفتوحة أو في الخلفية. لو قفلت التطبيق خالص مش هيرن.)'}
+const HMON={'محرم':1,'صفر':2,'ربيع اول':3,'ربيع الاول':3,'ربيع اخر':4,'ربيع الاخر':4,'جمادي اولي':5,'جمادي الاولي':5,'جمادي اخره':6,'جمادي الاخره':6,'رجب':7,'شعبان':8,'رمضان':9,'شوال':10,'ذو القعده':11,'ذو الحجه':12};
+function hijriParts(s){const nn=norm(s).replace(/^(?:حول|حوّل)\s*/,'').trim();const m=nn.match(/^(\d{1,2})\s+([\u0600-\u06FF ]+?)\s+(\d{3,4})$/);if(!m)return null;const mi=HMON[m[2].trim()];if(!mi)return null;return{d:+m[1],m:mi,y:+m[3]}}
+function relDays(d){const k=daysTo(d);return k===0?'النهاردة':k>0?'باقي '+toAr(k)+' يوم':'عدّى '+toAr(-k)+' يوم'}
+function convDate(v){const t=String(v||'').trim();if(!t)return 'اكتب تاريخ الأول.';const hp=hijriParts(t);if(hp){const d=hijriToDate(hp.y,hp.m,hp.d);return d?'هجري: '+toAr(hp.d)+' '+HM[hp.m-1]+' '+toAr(hp.y)+'\nميلادي: '+fmtD(d)+' ('+relDays(d)+')':'مقدرتش أحوّل التاريخ ده. اتأكد من الأرقام.'}
+ const nn=norm(t);let m;const n=nn.replace(/[^\d\/\-\.]/g,'');
+ if(m=n.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/)){const y=+m[1];
+  if(y>=1300&&y<=1560){const d=hijriToDate(y,+m[2],+m[3]);if(!d)return 'مقدرتش أحوّل التاريخ الهجري ده.';return 'هجري: '+toAr(+m[3])+' '+HM[+m[2]-1]+' '+toAr(y)+'\nميلادي: '+fmtD(d)+' ('+relDays(d)+')'}
+  const d=new Date(y,+m[2]-1,+m[3]);if(isNaN(d))return 'تاريخ غلط.';const h=hijriOf(d);return 'ميلادي: '+fmtD(d)+'\nهجري: '+(h?toAr(h.d)+' '+HM[h.m-1]+' '+toAr(h.y):'غير متاح')}
+ if(m=n.match(/^(\d{2,4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/)){const d=hijriToDate(+m[1],+m[2],+m[3]);return d?'هجري: '+toAr(+m[3])+' '+HM[+m[2]-1]+' '+toAr(+m[1])+'\nميلادي: '+fmtD(d)+' ('+relDays(d)+')':'مقدرتش أحوّل التاريخ ده. اتأكد من الأرقام.'}
+ return 'اكتب بالشكل ده: 1448/9/1 أو 1 رمضان 1448 (هجري) أو 2027-02-08 (ميلادي).'}
+function renderDay(){const T=document.querySelector('#dayToday');if(!T)return;const now=new Date();const h=hijriOf(now);
+ T.textContent='ميلادي: '+fmtD(now)+'\nهجري: '+(h?toAr(h.d)+' '+HM[h.m-1]+' '+toAr(h.y):'غير متاح')+'\nالساعة: '+fmtT(now);
+ const ev=document.querySelector('#dayEv');if(ev){ev.innerHTML='';upcomingHijri(5).forEach(e=>{const d=document.createElement('div');d.className='item';d.innerHTML='<span></span><b></b>';d.querySelector('span').textContent=e.n+' — '+fmtD(e.dt);d.querySelector('b').textContent=toAr(daysTo(e.dt))+' يوم';ev.appendChild(d)})}
+ const [la,ln]=dayLatLng();const pt=prayerTimes(now,la,ln);pt.lat=la;pt.lng=ln;
+ const P=document.querySelector('#pray');
+ if(P){const nx=nextPrayer(pt,la,ln);P.innerHTML='';PNAMES.forEach(([k,n])=>{const d=document.createElement('div');d.className='item';const on=nx.k===k;if(on)d.style.border='1px solid var(--ac)';d.innerHTML='<span></span><b></b>';d.querySelector('span').textContent=n;d.querySelector('b').textContent=pt[k]?fmtT(pt[k]):'—';P.appendChild(d)});const f=document.createElement('p');f.className='note';f.textContent='اللي جاي: '+nx.n+' الساعة '+fmtT(nx.t)+' (باقي '+fmtDur(nx.t-now)+') • المدينة: '+(LS.get('pgps',null)?'موقعك الحالي':DAYCITY());P.appendChild(f)}
+ pnInfo();}
+const _show0=show;show=function(id){_show0(id);if(id==='day')renderDay()};
+setInterval(()=>{const pt0=document.querySelector('#p-day');if(!pt0||!pt0.classList.contains('on'))return;renderDay()},60000);
+setInterval(()=>{if(!LS.get('prayOn',false))return;const [la,ln]=dayLatLng();const pt=prayerTimes(new Date(),la,ln);const nx=nextPrayer(pt,la,ln);const diff=nx.t-Date.now();if(diff>0&&diff<=10*60000){const key=nx.k+'-'+nx.t.toDateString();if(LS.get('prayNotified','')!==key){LS.set('prayNotified',key);notify('قرب أذان '+nx.n,'باقي '+fmtDur(diff)+' على '+nx.n+' ('+fmtT(nx.t)+')')}}},30000);
+buildDayTab();
+
+/* ===== R19: وحدات وعملات + أدوات نص ===== */
+Object.assign(UNITS,{بايت:['data',1],كيلوبايت:['data',1e3],ميجا:['data',1e6],ميجابايت:['data',1e6],جيجا:['data',1e9],جيجابايت:['data',1e9],تيرا:['data',1e12],تيرابايت:['data',1e12],
+ ثانية:['time',1],ثواني:['time',1],دقيقة:['time',60],دقايق:['time',60],ساعة:['time',3600],ساعات:['time',3600],يوم:['time',86400],أسبوع:['time',604800],اسبوع:['time',604800],
+ هكتار:['area',1e4],فدان:['area',4200.83],مترمربع:['area',1],كيلومترمربع:['area',1e6],عقدة:['speed',0.514444],كيلومتر:['len',1000]});
+const CUR={'دولار':['usd','الدولار'],'يورو':['eur','اليورو'],'ريال':['sar','الريال السعودي'],'درهم':['aed','الدرهم'],'استرليني':['gbp','الجنيه الاسترليني'],'دينار':['kwd','الدينار الكويتي']};
+function rates(){const r=LS.get('rates',{});if(r&&typeof r==='object')return r;return{}}
+function curRate(c){const r=rates();if(c==='usd'){const u=LS.get('usd',null);return u||r.usd||null}return r[c]||null}
+function setRate(code,v){const r=rates();r[code]=v;LS.set('rates',r);if(code==='usd')LS.set('usd',v)}
+function curConv(amount,fromCode,toCode){const rf=curRate(fromCode),rt=curRate(toCode);if(fromCode==='egp'&&rt)return amount*rt;if(toCode==='egp'&&rf)return amount/rf;if(rf&&rt)return amount*rf/rt;return null}
+function curAnswer(q){const n=norm(q);let m;
+ if(m=n.match(/سعر\s*(?:ال)?(دولار|يورو|ريال|درهم|استرليني|دينار)\s*(\d+(?:\.\d+)?)/)){const c=CUR[m[1]];if(!c)return null;setRate(c[0],+m[2]);return `تمام. سجلت سعر ${c[1]} ${toAr(m[2])} جنيه.`}
+ if(m=n.match(/(?:حول|كام|بكام)\s*(\d+(?:\.\d+)?)?\s*(?:ال)?(دولار|يورو|ريال|درهم|استرليني|دينار)\s*(?:الي|الى|ب|ف)?\s*(?:جنيه|ج)?/)){const c=CUR[m[2]];const r=curRate(c[0]);if(!r)return `مفيش سعر محفوظ لـ${c[1]}. قولي "سعر ${m[2]} 50" وأنا أحفظه (مفيش إنترنت هنا فمش بجيب أسعار حية).`;const a=+(m[1]||1);return `${toAr(a)} ${m[2]} ≈ ${toAr(+(a*r).toFixed(2))} جنيه (بسعر ${toAr(r)} اللي انت سجلته).`}
+ if(m=n.match(/(?:حول|كام|بكام)\s*(\d+(?:\.\d+)?)?\s*(?:جنيه|ج)\s*(?:الي|الى|ب)?\s*(?:ال)?(دولار|يورو|ريال|درهم|استرليني|دينار)/)){const c=CUR[m[2]];const r=curRate(c[0]);if(!r)return `مفيش سعر محفوظ لـ${c[1]}.`;const a=+(m[1]||1);return `${toAr(a)} جنيه ≈ ${toAr(+(a/r).toFixed(2))} ${m[2]} (بسعر ${toAr(r)}).`}
+ return null}
+const TEMPU={مئويه:'c',مئوي:'c',فهرنهايت:'f',كلفن:'k'};
+function tempConv(v,from,to){const c=from==='c'?v:from==='f'?(v-32)*5/9:v-273.15;const r=to==='c'?c:to==='f'?c*9/5+32:c+273.15;return +r.toFixed(2)}
+function unitConv(q){const n=norm(q);const m=n.match(/(?:حول|كام|يعني)\s*([\d.]+)\s*(?:درجه\s*)?(\S+)\s*(?:الي|الى|ل|لـ|ب|=)\s*(?:درجه\s*)?(\S+)/);if(!m)return null;
+ if(TEMPU[m[2]]&&TEMPU[m[3]])return `${toAr(m[1])}° ${m[2]} = ${toAr(tempConv(+m[1],TEMPU[m[2]],TEMPU[m[3]]))}° ${m[3]}`;
+ const a=UNITS[m[2]],b=UNITS[m[3]];if(!a||!b)return null;if(a[0]!==b[0])return `"${m[2]}" و"${m[3]}" مش من نفس النوع، مش ينفع أحوّل بينهم.`;const v=+m[1]*a[1]/b[1];return `${toAr(m[1])} ${m[2]} = ${toAr(+v.toFixed(4))} ${m[3]}`}
+/* --- أدوات نص إضافية --- */
+const _kw0=keywords;keywords=function(t,k=10){const raw=_kw0(t,k*3);const st=w=>{w=w.replace(/^(وال|بال|كال|فال|لل|ال)/,'');if(w.length>4)w=w.replace(/(ات|ان|ين|ون|ها|هم|نا)$/,'');if(w.length>3)w=w.replace(/[اهيو]$/,'');return w};const g={};raw.forEach(([w,c])=>{const s=st(w);if(!g[s])g[s]={w,c};else g[s].c+=c});return Object.values(g).sort((a,b)=>b.c-a.c).slice(0,k).map(x=>[x.w,x.c])};
+function txtTool(act){const t=$('#txt').value;const O=$('#tout');if(!t.trim())return O.textContent='الصق نص الأول.';bump('text');
+ const L=()=>t.replace(/\r/g,'').split(/\n/);
+ if(act==='sort'){const a=L().filter(x=>x.trim()).sort((x,y)=>x.localeCompare(y,'ar'));O.textContent=a.join('\n');return}
+ if(act==='dedupe'){const seen=new Set(),a=L().filter(x=>{const k=x.trim();if(!k||seen.has(k))return false;seen.add(k);return true});O.textContent='شيلت '+toAr(L().length-a.length)+' سطر مكرر.\n\n'+a.join('\n');return}
+ if(act==='tashkeel'){const a=t.replace(/[\u064B-\u0652\u0670\u0640]/g,'');O.textContent=a;return}
+ if(act==='extract'){const n=t;const U=n.match(/https?:\/\/\S+|www\.\S+/g)||[];const E=n.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/g)||[];const P=n.match(/(?:\+?\d[\d\s\-]{7,14}\d)/g)||[];const D=n.match(/\b\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}\b/g)||[];const T=n.match(/#[\S]+/g)||[];const s=[];if(U.length)s.push('🔗 روابط ('+toAr(U.length)+'):\n'+U.slice(0,8).join('\n'));if(E.length)s.push('✉️ إيميلات ('+toAr(E.length)+'):\n'+E.slice(0,8).join('\n'));if(P.length)s.push('📞 أرقام ('+toAr(P.length)+'):\n'+P.slice(0,8).map(x=>x.trim()).join('\n'));if(D.length)s.push('📅 تواريخ ('+toAr(D.length)+'):\n'+D.slice(0,8).join('، '));if(T.length)s.push('🏷️ وسوم: '+T.slice(0,10).join(' '));O.textContent=s.length?s.join('\n\n'):'مالقيتش روابط أو إيميلات أو أرقام أو تواريخ في النص.';return}
+ if(act==='paras'){const p=t.split(/\n{2,}/).filter(x=>x.trim());const w=words(t).length;O.textContent='الفقرات: '+toAr(p.length)+'\nمتوسط طول الفقرة: '+toAr(Math.round(w/(p.length||1)))+' كلمة\nأطول فقرة: '+toAr(Math.max(...p.map(x=>words(x).length),0))+' كلمة\nأسطر: '+toAr(L().length);return}
+ if(act==='cloud'){drawCloud(t);return}}
+function drawCloud(t){const cv=$('#cv');const top=keywords(t,28);if(!top.length){$('#tout').textContent='مفيش كلمات كفاية.';return}cv.style.display='block';const c=cv.getContext('2d');if(!c)return;c.clearRect(0,0,640,300);const st=getComputedStyle(document.body);c.textAlign='center';c.textBaseline='middle';const mx=top[0][1],mn=top[top.length-1][1];let x=640,y=34;const cols=['--ac','--tx','--mut'];
+ top.forEach(([w,n],i)=>{const sz=Math.round(13+(n-mn)/((mx-mn)||1)*22);c.font='700 '+sz+'px system-ui,sans-serif';const wd=c.measureText(w).width;if(x+wd>620){x=640;y+=sz+14}if(y>290)return;c.fillStyle=st.getPropertyValue(cols[i%3]);c.fillText(w,x-wd/2-10,y);x-=wd+22});
+ $('#tout').textContent='سحابة كلمات (أكبر = تكرار أكتر) من النص اللي في الصندوق.';bump('chart')}
+(function(){const page=document.querySelector('#p-text .page');if(!page)return;const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+ [['sort','🔤 ترتيب سطور'],['dedupe','🧹 شيل المكرر'],['tashkeel','✂️ حذف التشكيل'],['extract','🔎 استخراج روابط/أرقام'],['paras','📐 إحصاء فقرات'],['cloud','☁️ سحابة كلمات']].forEach(([a,l])=>{const b=document.createElement('button');b.className='s';b.textContent=l;b.onclick=()=>txtTool(a);bar.appendChild(b)});page.insertBefore(bar,document.querySelector('#cv'));})();
+
+/* ===== R19: مهام متكررة + ميزانية + أوامر جديدة ===== */
+function findTask(k){const t=norm(k).trim();if(!t)return null;return tasks.find(x=>norm(x.t)===t)||tasks.find(x=>norm(x.t).includes(t))||tasks.find(x=>t.includes(norm(x.t)))||null}
+function budgetLine(){const b=LS.get('budget',0);const spent=monthTotal();if(!b)return 'مفيش ميزانية مسجلة. اكتب "ميزانيتي 5000".';const left=b-spent,p=Math.round(spent/b*100);return `الميزانية: ${toAr(b)} جنيه\nاتصرف: ${toAr(+spent.toFixed(0))} (${toAr(p)}٪)\nالباقي: ${toAr(+(left).toFixed(0))} جنيه`+(left<0?'\n⚠️ عدّيت الميزانية.':'')+(p>80&&left>=0?'\n⚠️ قربت تخلص.':'')}
+const _rt0=renderTasks;renderTasks=function(){_rt0();const L=$('#tlist');if(!L)return;[...L.children].forEach((el,i)=>{const t=tasks[i];if(!t||el.tagName!=='DIV')return;const cb=el.querySelector('input');const sp=el.querySelector('span');if(t.rep&&sp)sp.textContent+=' 🔁';if(t.w&&!t.done&&t.w<Date.now()&&sp&&!t.rep)sp.textContent+=' ⏰متأخرة';if(cb&&t.rep)cb.addEventListener('change',e=>{if(!e.target.checked)return;const n=new Date(t.w||Date.now());if(t.rep==='d')n.setDate(n.getDate()+1);else if(t.rep==='w')n.setDate(n.getDate()+7);else n.setMonth(n.getMonth()+1);tasks.push({id:Date.now()+Math.random(),t:t.t,w:n.getTime(),done:false,fired:false,rep:t.rep});LS.set('tasks',tasks);renderTasks()})})};
+const _addTask0=addTask;addTask=function(t,w,rep){_addTask0(t,w);if(rep){const x=tasks[tasks.length-1];if(x){x.rep=rep;LS.set('tasks',tasks)}}};
+function expCsv(){const rows=[['التاريخ','البند','المبلغ']].concat(exp.map(x=>[new Date(x.t).toISOString().slice(0,10),x.c,x.a]));const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='expenses-'+new Date().toISOString().slice(0,7)+'.csv';a.click();return 'نزلت مصاريفك كـCSV ('+toAr(exp.length)+' عملية).'}catch(e){return 'مقدرتش أنزل الملف هنا.'}}
+function searchChat(k){const t=norm(k).trim();if(!t)return 'اكتب الكلمة اللي بتدوّر عليها.';const R=hist.filter(h=>norm(h[1]).includes(t));if(!R.length)return 'مالقيتش "'+k+'" في المحادثة.';return `لقيت ${toAr(R.length)} رسالة فيها "${k}":\n`+R.slice(-6).map(([r,x])=>'• '+(r==='u'?'أنا: ':'المساعد: ')+x.slice(0,120)).join('\n')}
+const PRAYMAP={فجر:'fajr',الفجر:'fajr',شروق:'sunrise',الشروق:'sunrise',ظهر:'dhuhr',الظهر:'dhuhr',عصر:'asr',العصر:'asr',مغرب:'maghrib',المغرب:'maghrib',عشاء:'isha',العشاء:'isha'};
+function prayerAnswer(which){const [la,ln]=dayLatLng();const now=new Date();const pt=prayerTimes(now,la,ln);pt.lat=la;pt.lng=ln;const city=LS.get('pgps',null)?'موقعك':DAYCITY();const nx=nextPrayer(pt,la,ln);
+ if(which){const k=PRAYMAP[which];if(!k)return null;return `${PNAMES.find(p=>p[0]===k)[1]} النهاردة في ${city}: ${pt[k]?fmtT(pt[k]):'—'}${pt[k]&&pt[k]>now?' (باقي '+fmtDur(pt[k]-now)+')':''}`}
+ return `مواقيت الصلاة النهاردة (${city}):\n`+PNAMES.map(([k,n])=>'• '+n+': '+(pt[k]?fmtT(pt[k]):'—')).join('\n')+`\n\nاللي جاي: ${nx.n} الساعة ${fmtT(nx.t)} (باقي ${fmtDur(nx.t-now)})\n(حساب فلكي أوفلاين، تقريبي ±٣ دقايق.)`}
+function helpText(){return `أنا مساعدك الشغال جوه المتصفح بس، من غير سيرفر ولا إنترنت. الأوامر:\n\n🧮 حسابات وتحويلات\n• احسب 12*5 / + 10 (يكمل على النتيجة)\n• حول 5 كيلو الى باوند / 2 جيجا الى ميجا / 30 مئويه الى فهرنهايت\n• سعر الدولار 50 ثم 100 دولار بكام / حول 100 دولار الى جنيه\n• قسم 450 على 4 / خصم 20% على 500 / قسط قرض...\n\n🗓️ تاريخ وهجري\n• التاريخ الهجري / المناسبات الجاية / امتى رمضان / كام يوم على العيد\n• حوّل 1448/9/1 أو 2027-02-08\n• كام يوم باقي على 1/3/2027 / عمري...\n\n🕌 صلاة\n• مواقيت الصلاة / امتى الفجر / الصلاة الجاية\n\n✅ مهام وتذكيرات\n• فكرني اشتري لبن بكرا الساعة 5\n• فكرني رياضة كل يوم (متكررة)\n• أجل مهمة لبن 30 دقيقة / خلصت مهمة لبن / مهامي\n• عد تنازلي 10 دقايق / بومودورو\n\n💰 فلوس وعادات\n• صرفت 50 على اكل / مصاريفي / تحليل مصاريفي / ميزانيتي 5000 / باقي الميزانية\n• ضيف عاده رياضة / خلصت رياضة / عاداتي\n\n📚 نصوص ومستندات\n• تبويب "تحليل نص": تلخيص، كلمات، CSV، رسم، ترتيب سطور، استخراج روابط وأرقام، سحابة كلمات\n• تبويب "مستنداتي": اسأل عن مستنداتك (BM25) + اختبارات من مستنداتك\n\n🧠 ذاكرة\n• اسمي ... / افتكر إن ... هو ... / ايه اللي تعرفه عني\n• دور في كل حاجه عن ... / دور في المحادثة عن ...\n\nملاحظة صريحة: أنا قواعد وخوارزميات، مش نموذج لغوي كبير.`}
+const _brain0=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();let m;
+ if(/^(ساعدني|الاوامر|اوامرك|مساعده|help|ايه اللي تعرف تعمله)$/.test(n.trim()))return helpText();
+ if(/^(?:ال)?(?:مواقيت|مواعيد) (?:ال)?صلاه|^الصلاة الجايه|^مواقيت$/.test(n))return prayerAnswer();
+ if(m=n.match(/(?:امتي|امتى|وقت|معاد)\s*(?:ال)?(فجر|ظهر|عصر|مغرب|عشاء|شروق)/))return prayerAnswer(m[1])||'مش فاهم أي صلاة تقصد.';
+ if(/مناسبات|الاعياد الجايه|المناسبات الجايه/.test(n))return 'المناسبات الجاية:\n'+upcomingHijri(6).map(e=>'• '+e.n+' — '+fmtD(e.dt)+' (باقي '+toAr(daysTo(e.dt))+' يوم)').join('\n');
+ if(m=n.match(/(?:امتي|امتى|كام يوم علي|كام يوم على|باقي كام علي|باقي كام على)\s*(?:شهر\s*)?(رمضان|عيد الفطر|عيد الاضحي|عيد الاضحى|المولد|راس السنه الهجريه)/)){const key=m[1];const map={'رمضان':[9,1],'عيد الفطر':[10,1],'عيد الاضحي':[12,10],'عيد الاضحى':[12,10],'المولد':[3,12],'راس السنه الهجريه':[1,1]};const [hm,hd]=map[key];const cur=hijriOf(new Date());let dt=hijriToDate(cur.y,hm,hd);if(!dt||dt<dayStart(new Date()))dt=hijriToDate(cur.y+1,hm,hd);if(!dt)return 'مقدرتش أحسب التاريخ ده.';return `${key}: ${fmtD(dt)} — باقي ${toAr(daysTo(dt))} يوم.\n(حساب تقويم أم القرى، ممكن يفرق يوم عن الرؤية الرسمية.)`}
+ if(hijriParts(q))return convDate(q);
+ if(m=n.match(/(?:حول|حوّل)\s*(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/))return convDate(m[1]+'/'+m[2]+'/'+m[3]);
+ if(/^التاريخ الهجري|^اليوم الهجري/.test(n)){const h=hijriOf(new Date());const e=upcomingHijri(1)[0];return 'هجري: '+(h?toAr(h.d)+' '+HM[h.m-1]+' '+toAr(h.y):'غير متاح')+'\nميلادي: '+fmtD(new Date())+(e?'\nأقرب مناسبة: '+e.n+' بعد '+toAr(daysTo(e.dt))+' يوم':'');}
+ const ca=curAnswer(q);if(ca)return ca;
+ const uc=unitConv(q);if(uc)return uc;
+ if(m=n.match(/ميزانيتي\s*(\d+(?:\.\d+)?)/)){LS.set('budget',+m[1]);bump('exp');return 'تمام. ميزانية الشهر '+toAr(m[1])+' جنيه.\n'+budgetLine()}
+ if(/ميزانيه|الميزانيه|باقي الميزانيه|باقي من ميزانيتي/.test(n))return budgetLine();
+ if(/مصاريفي.*csv|نزل.*مصاريف|تصدير.*مصاريف/.test(n))return expCsv();
+ if(m=n.match(/(?:اجل|أجل|أخر|اخر)\s*(?:مهمه|المهمه)?\s*(.+?)\s*(\d+)\s*(دقيقه|دقايق|ساعه|ساعات|يوم|ايام)/)){const t=findTask(m[1]);if(!t)return 'مالقيتش المهمة دي. اكتب "مهامي" تشوف الأسماء.';const k=+m[2],u=m[3];const ms=k*(/دقيق/.test(u)?6e4:/ساع/.test(u)?36e5:864e5);t.w=(t.w&&t.w>Date.now()?t.w:Date.now())+ms;t.fired=false;LS.set('tasks',tasks);renderTasks();return `أجلت "${t.t}" لـ${fmtD(new Date(t.w))} ${fmtT(new Date(t.w))}.`}
+ if(m=n.match(/^(?:خلصت|انجزت|عملت)\s*مهمه\s*(.+)$/)){const t=findTask(m[1]);if(!t)return 'مالقيتش المهمة دي.';t.done=true;LS.set('tasks',tasks);renderTasks();return `برافو! خلصت "${t.t}".`}
+ if(m=n.match(/^(?:امسح|احذف)\s*مهمه\s*(.+)$/)){const t=findTask(m[1]);if(!t)return 'مالقيتش المهمة دي.';tasks=tasks.filter(x=>x!==t);LS.set('tasks',tasks);renderTasks();return `مسحت "${t.t}".`}
+ if(m=n.match(/(?:دور|ابحث|فتش)\s*في\s*(?:المحادثه|كلامنا|الشات)\s*(?:عن)?\s*(.+)/))return searchChat(m[1]);
+ if(m=n.match(/فكرني|ذكرني/)&&n.match(/(كل يوم|يوميا|يوميًا|كل اسبوع|اسبوعيا|كل شهر|شهريا)/)){const rep=/كل يوم|يوميا|يوميًا/.test(n)?'d':/كل اسبوع|اسبوعيا/.test(n)?'w':'m';const title=stripWhen(q).replace(/كل يوم|يوميا|يوميًا|كل اسبوع|اسبوعيا|كل شهر|شهريا/g,'').trim()||q;const w=parseWhen(q)||new Date();addTask(title,w,rep);bump('task');return `تمام. "${title}" مهمة ${rep==='d'?'يومية':rep==='w'?'أسبوعية':'شهرية'}. أول موعد: ${fmtD(w)} ${fmtT(w)}.`}
+ return _brain0(raw)};
+const _quick0=quick;quick=function(r){const q=_quick0(r);if(/مواقيت|صلاة/.test(r))q.push('امتى الفجر');if(/هجري|رمضان|عيد/.test(r))q.push('المناسبات الجاية');if(/ميزانيه|الباقي/.test(r))q.push('مصاريفي');if(/مهمه يوميه|متكرره/.test(r))q.push('مهامي');return q.slice(0,3)};
+['مواقيت الصلاة','امتى رمضان','المناسبات الجاية','حول 100 دولار الى جنيه','ميزانيتي 5000'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+setInterval(()=>{const now=Date.now();let ch=false;tasks.forEach(t=>{if(t.w&&!t.done&&!t.fired&&t.w<=now){t.fired=true;ch=true;add('b','⏰ تذكير: '+t.t);notify('تذكير',t.t)}});if(ch)LS.set('tasks',tasks)},10000);
+(function(){const h=document.querySelector('header h1');if(!h)return;const s=document.createElement('span');s.className='note';s.id='netb';s.textContent=navigator.onLine?'':'⚡ أوفلاين';h.after(s);window.addEventListener('online',()=>{s.textContent=''});window.addEventListener('offline',()=>{s.textContent='⚡ أوفلاين'})})();
+
+</script>
+<script>
+(function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
+</script>
+<script>
+function renderDash(){const o=document.querySelector('.dash');if(o)o.remove();const d=document.createElement('div');d.className='dash';const op=tasks.filter(x=>!x.done).length,od=tasks.filter(x=>!x.done&&x.w&&x.w<Date.now()).length,bs=habits.reduce((a,h)=>Math.max(a,streak(h)),0);const T=[[toAr(op)+(od?' ('+toAr(od)+' متأخرة)':''),'مهام مفتوحة','ملخص اليوم'],[toAr(bs),'أطول سلسلة عادات','نصيحة'],[toAr(+monthTotal().toFixed(0)),'مصروف الشهر (ج)','حلل مصاريفي'],[toAr(docs.length),'مستندات محفوظة','مساعدة']];const h=document.createElement('h4');h.textContent='📌 لمحة سريعة';d.appendChild(h);T.forEach(([v,l,q])=>{const e=document.createElement('div');e.innerHTML='<b></b><span></span>';e.firstChild.textContent=v;e.lastChild.textContent=l;e.onclick=()=>{$('#inp').value=q;go()};d.appendChild(e)});$('#msgs').insertBefore(d,$('#msgs').firstChild)}
+try{renderDash()}catch(e){}
+</script>
+</body>
+</html>
