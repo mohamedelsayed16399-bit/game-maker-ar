@@ -607,6 +607,48 @@ const _brain2=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowe
  return _brain2(raw)};
 ['مهامي النهاردة','ملخص الاسبوع','هدف رياضة 5 في الاسبوع'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
+
+/* ===== R22: وسوم المستندات + مستويات الاختبار + ميزانية لكل بند ===== */
+let docTag='';const _renderDocs0=renderDocs;
+renderDocs=function(){_renderDocs0();const L=$('#dlist');if(!L)return;const all=docs.map((d,i)=>({d,i}));
+ const bar=document.createElement('div');bar.className='chips';const tags=[...new Set(docs.flatMap(d=>d.tags||[]))];
+ const mk=(t,l)=>{const b=document.createElement('button');b.className='s'+(norm(docTag)===norm(t)?' p':'');b.textContent=l;b.onclick=()=>{docTag=(norm(docTag)===norm(t)?'':t);renderDocs()};bar.appendChild(b)};
+ if(tags.length){mk('','كل المستندات');tags.forEach(t=>mk(t,'#'+t))}
+ const keep=[...L.children];L.innerHTML='';if(tags.length)L.appendChild(bar);
+ all.filter(({d})=>!docTag||(d.tags||[]).some(t=>norm(t)===norm(docTag))).forEach(({d,i})=>{const e=document.createElement('div');e.className='item';
+  e.innerHTML='<span></span><button class="s">حذف</button>';e.querySelector('span').textContent=d.name+' ('+toAr(words(d.text).length)+' كلمة)'+((d.tags&&d.tags.length)?' • '+(d.tags.map(t=>'#'+t).join(' ')):'');
+  e.querySelector('button').onclick=()=>{docs.splice(i,1);LS.set('docs',docs);renderDocs()};L.appendChild(e)});
+ if(!docs.length)L.innerHTML='<p class="note">مفيش مستندات.</p>';else if(!L.children.length)L.innerHTML='<p class="note">مفيش مستندات بالوسم ده.</p>'};
+const _searchDocs0=searchDocs;searchDocs=function(q,k=3){if(!docTag)return _searchDocs0(q,k);const keep=docs;const sub=docs.filter(d=>(d.tags||[]).includes(docTag));if(!sub.length)return[];
+ try{const orig=searchDocs;const save=docs;docs=sub;const r=_searchDocs0(q,k);docs=save;return r}catch(e){return _searchDocs0(q,k)}};
+const _addDoc0=addDoc;addDoc=function(name,text,tags){_addDoc0(name,text);const d=docs[docs.length-1];if(d){d.tags=(tags||[]).filter(Boolean);LS.set('docs',docs);renderDocs()}};
+(function(){const page=document.querySelector('#p-docs .page');const dn=$('#dname');if(!page||!dn)return;const t=document.createElement('input');t.id='dtags';t.className='s f';t.placeholder='وسوم (اختياري) — مثال: شغل، دراسة';dn.after(t);
+ const b=$('#dadd');if(b)b.addEventListener('click',()=>{setTimeout(()=>{const d=docs[docs.length-1];if(d&&t.value.trim()){d.tags=[...new Set(t.value.split(/[,،]/).map(x=>x.trim()).filter(Boolean))];LS.set('docs',docs);renderDocs()}t.value=''},0)})})();
+/* مستويات الاختبار */
+let qdiff=LS.get('qdiff','med');
+const _mkq1=mkq;mkq=function(){const r=_mkq1();if(!r)return r;if(qdiff==='easy'){r.q=r.q.replace('_____','('+r.ans.slice(0,2)+'…)');r.hint=true}else if(qdiff==='hard'){r.q=r.q.replace('_____','_____ (كلمة أصعب)');r.hard=true}return r};
+(function(){const page=document.querySelector('#p-study .page');if(!page)return;const bar=document.createElement('div');bar.className='chips';const lab=document.createElement('span');lab.className='note';lab.textContent='مستوى الاختبار: ';bar.appendChild(lab);
+ [['easy','سهل (بيديك أول حرفين)'],['med','متوسط'],['hard','صعب']].forEach(([k,l])=>{const b=document.createElement('button');b.className='s'+(qdiff===k?' p':'');b.textContent=l;b.onclick=()=>{qdiff=k;LS.set('qdiff',k);[...bar.querySelectorAll('button')].forEach(x=>x.classList.toggle('p',x.textContent===l));const box=$('#qbox');if(box)box.textContent='اتغيّر المستوى. اضغط «ابدأ اختبار من مستنداتي».'};bar.appendChild(b)});
+ const first=page.querySelector('#qgo');if(first)first.parentNode.insertBefore(bar,first)} )();
+/* ميزانية لكل بند */
+function catBudgets(){const b=LS.get('cbudget',{});return b&&typeof b==='object'?b:{}}
+function catSpent(cat){const mo=new Date().getMonth();return exp.filter(x=>new Date(x.t).getMonth()===mo&&norm(x.c)===norm(cat)).reduce((a,b)=>a+b.a,0)}
+function budgetReport(){const b=catBudgets(),k=Object.keys(b);if(!k.length)return 'مفيش ميزانية لكل بند. اكتب "ميزانية اكل 1500".';return 'ميزانية البنود (الشهر ده):\n'+k.map(c=>{const s=catSpent(c),lim=b[c],p=Math.round(s/lim*100);return '• '+c+': '+toAr(+s.toFixed(0))+' / '+toAr(lim)+' ('+toAr(p)+'٪)'+(s>lim?' ⚠️ عدّيت':'')+(p>=80&&s<=lim?' — قربت':'')}).join('\n')}
+const _rl2=renderLife;renderLife=function(){_rl2();const b=catBudgets(),k=Object.keys(b);if(!k.length)return;const page=document.querySelector('#p-life .page');if(!page)return;const old=document.querySelector('#catBud');if(old)old.remove();
+ const d=document.createElement('div');d.id='catBud';d.innerHTML='<h3>🎯 ميزانية البنود</h3>'+k.map(c=>{const s=catSpent(c),lim=b[c],p=Math.min(100,s/lim*100);return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>'+esc(c)+'</span><span>'+toAr(+s.toFixed(0))+' / '+toAr(lim)+'</span></div><div class="bar"><i style="width:'+p.toFixed(0)+'%;background:'+(s>lim?'#ff6b6b':'var(--ac)')+'"></i></div></div>'}).join('');
+ page.appendChild(d)};
+const _brain3=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();let m;
+ if(m=n.match(/ميزانيه\s+(.+?)\s+(\d+(?:\.\d+)?)\s*$/)){const c=m[1].trim();const b=catBudgets();b[c]=+m[2];LS.set('cbudget',b);show('life');renderLife();return 'تمام. ميزانية "'+c+'" '+toAr(m[2])+' جنيه في الشهر.\n'+budgetReport()}
+ if(/^ميزانياتي|^ميزانية البنود|^حدود البنود/.test(n))return budgetReport();
+ if(/^وسم مستنداتي|^فلاتر المستندات|^وسوم المستندات/.test(n)){const t=[...new Set(docs.flatMap(d=>d.tags||[]))];return t.length?'وسوم مستنداتك: '+t.map(x=>'#'+x).join(' ، ')+'\nاكتب "فلتر على وسم X" وأنا أفعّله.':'مفيش وسوم. ضيف وسم في تبويب "مستنداتي" جنب اسم المستند.'}
+ if(m=n.match(/فلتر(?: مستنداتي)?(?: علي|على) وسم\s*(.+)/)){docTag=norm(m[1]).trim();show('docs');renderDocs();const c=docs.filter(d=>(d.tags||[]).map(norm).includes(docTag)).length;return 'فلترت على #'+m[1].trim()+' — '+toAr(c)+' مستند. اكتب "الغاء الفلتر" ترجع الكل.'}
+ if(/الغاء الفلتر|شيل الفلتر/.test(n)){docTag='';renderDocs();return 'اتشال الفلتر.'}
+ if(m=n.match(/مستوي الاختبار\s*(سهل|متوسط|صعب)/)){qdiff=/سهل/.test(m[1])?'easy':/صعب/.test(m[1])?'hard':'med';LS.set('qdiff',qdiff);return 'مستوى الاختبار بقى '+m[1]+'.'}
+ const r=_brain3(raw);
+ if(/^(?:صرفت|دفعت|اشتريت)/.test(n)){const mm=n.match(/(?:صرفت|دفعت|اشتريت)\s*(\d+(?:\.\d+)?)\s*(?:جنيه|ج)?\s*(?:علي|على|في|ل)?\s*(.*)$/);if(mm){const cat=(mm[2]||'عام').trim()||'عام';const b=catBudgets();const key=Object.keys(b).find(k=>norm(k)===norm(cat));if(key){const s=catSpent(key),lim=b[key];if(s>lim)return r+'\n⚠️ عدّيت ميزانية "'+key+'": '+toAr(+s.toFixed(0))+' من '+toAr(lim)+' جنيه.';if(s>=lim*.8)return r+'\n⚠️ قربت من ميزانية "'+key+'": '+toAr(+s.toFixed(0))+' من '+toAr(lim)+'.'}}}
+ return r};
+['ميزانياتي','مستوي الاختبار سهل','الغاء الفلتر'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
@@ -616,4 +658,4 @@ function renderDash(){const o=document.querySelector('.dash');if(o)o.remove();co
 try{renderDash()}catch(e){}
 </script>
 </body>
-</html>
+ </html>
