@@ -506,6 +506,64 @@ const _quick0=quick;quick=function(r){const q=_quick0(r);if(/مواقيت|صلا
 setInterval(()=>{const now=Date.now();let ch=false;tasks.forEach(t=>{if(t.w&&!t.done&&!t.fired&&t.w<=now){t.fired=true;ch=true;add('b','⏰ تذكير: '+t.t);notify('تذكير',t.t)}});if(ch)LS.set('tasks',tasks)},10000);
 (function(){const h=document.querySelector('header h1');if(!h)return;const s=document.createElement('span');s.className='note';s.id='netb';s.textContent=navigator.onLine?'':'⚡ أوفلاين';h.after(s);window.addEventListener('online',()=>{s.textContent=''});window.addEventListener('offline',()=>{s.textContent='⚡ أوفلاين'})})();
 
+
+/* ===== R20: مراجعة متباعدة + طباعة/PDF + خريطة مصاريف ===== */
+let srs=LS.get('srs',[]);srs=srs.filter(c=>c&&typeof c==='object'&&c.q&&c.ans);
+const DAY=864e5;function srsSave(){LS.set('srs',srs)}
+function srsAdd(q,ans,src){if(!q||!ans)return;const k=String(q).slice(0,140);const i=srs.findIndex(c=>c.k===k);const t=dayStart(new Date()).getTime();
+ if(i>=0){srs[i].ans=ans;if(src)srs[i].src=src}else srs.push({k,q,ans,src:src||'',e:2.5,iv:0,due:t,reps:0,lapse:0});srsSave()}
+function srsGrade(c,ok){const t=dayStart(new Date()).getTime();
+ if(ok){c.reps=(c.reps||0)+1;c.iv=c.iv?Math.round(c.iv*(c.e||2.5)):1;if(c.iv<1)c.iv=1;if(c.iv>180)c.iv=180;c.e=Math.min(2.8,(c.e||2.5)+0.1)}
+ else{c.lapse=(c.lapse||0)+1;c.reps=0;c.iv=1;c.e=Math.max(1.3,(c.e||2.5)-0.2)}
+ c.due=t+c.iv*DAY;srsSave()}
+function srsDue(){const t=dayStart(new Date()).getTime();return srs.filter(c=>c.due<=t)}
+function srsStats(){const d=srsDue();return{total:srs.length,due:d.length,fresh:d.filter(c=>!c.reps).length,learned:srs.filter(c=>c.reps>0).length}}
+function srsMake(n=12){if(!docs.length)return 0;const pool=[];docs.forEach(d=>sents(d.text).forEach(x=>{const w=x.split(/\s+/);const c=w.map((z,i)=>[z,i]).filter(([z])=>norm(z).length>=4&&!STOP.has(norm(z))&&!/\d/.test(z));if(w.length>=5&&c.length)pool.push({x,w,c,d:d.name})}));
+ let made=0;while(pool.length&&made<n){const p=pool.splice(Math.floor(Math.random()*pool.length),1)[0];const [ans,idx]=p.c[Math.floor(Math.random()*p.c.length)];const q=p.w.map((z,i)=>i===idx?'_____':z).join(' ');srsAdd(q,ans,p.d);made++}return made}
+function srsReviewUI(){const box=$('#srsBox');if(!box)return;const st=srsStats();const due=srsDue();
+ if(!due.length){box.innerHTML='<p class="note">مفيش كروت مستحقة النهاردة. الكروت بتتولد من اختبارات مستنداتك. عندك '+toAr(st.total)+' كارت، اتعلمت '+toAr(st.learned)+'.</p>';return}
+ const c=due[0];box.innerHTML='';
+ const q=document.createElement('div');q.className='out';q.textContent=c.q+(c.src?'\n(من: '+c.src+')':'');box.appendChild(q);
+ const b1=document.createElement('button');b1.className='p';b1.textContent='أظهر الإجابة';b1.onclick=()=>{q.textContent+='\n\n✅ '+c.ans;b1.remove();
+  const ok=document.createElement('button');ok.className='p';ok.textContent='عرفتها';ok.onclick=()=>{srsGrade(c,true);srsReviewUI()};
+  const no=document.createElement('button');no.className='s';no.textContent='نسيتها';no.onclick=()=>{srsGrade(c,false);srsReviewUI()};
+  box.appendChild(ok);box.appendChild(no)};
+ box.appendChild(b1);
+ const info=document.createElement('p');info.className='note';info.textContent='مستحق: '+toAr(due.length)+' كارت • إجمالي '+toAr(st.total)+' • متعلم '+toAr(st.learned);box.appendChild(info)}
+const _mkq0=mkq;mkq=function(){const r=_mkq0();if(r)srsAdd(r.q,r.ans,r.src);return r};
+(function(){const page=document.querySelector('#p-study .page');if(!page)return;const h=document.createElement('h3');h.textContent='🔁 مراجعة متباعدة';const n=document.createElement('p');n.className='note';n.textContent='كل سؤال تجاوبه في الاختبار بيتحفظ ككارت، ويرجعلك بعد يوم، ٣ أيام، أسبوع... (خوارزمية SM-2 مبسطة).';const box=document.createElement('div');box.id='srsBox';const btn=document.createElement('button');btn.className='s';btn.textContent='جهّز كروت من مستنداتي';btn.onclick=()=>{const m=srsMake(12);$('#srsBox').innerHTML='<p class="note">'+(m?'جهزت '+toAr(m)+' كارت جديد.':'ضيف مستندات الأول.')+'</p>';srsReviewUI()};page.appendChild(h);page.appendChild(n);page.appendChild(btn);page.appendChild(box);srsReviewUI()})();
+/* --- طباعة / PDF --- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function printHtml(title,body){try{const w=window.open('','_blank');if(!w)return 'المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة وجرب تاني.';const css='body{font-family:system-ui,Tahoma,sans-serif;padding:24px;line-height:1.9;color:#111}h1{font-size:20px;margin:0 0 14px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:right;font-size:13px}th{background:#f3f4f8}.foot{color:#666;font-size:12px;margin-top:22px}@media print{body{padding:0}}';
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body><h1>'+esc(title)+'</h1>'+body+'<p class="foot">مساعدي الذكي — '+fmtD(new Date())+'</p></body></html>');w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},350);return 'فتحت نافذة الطباعة: اختار "حفظ كـ PDF" من قايمة الطابعة.'}catch(e){return 'مش قادر أفتح نافذة الطباعة هنا.'}}
+function printTasks(){const r=tasks.map(t=>'<tr><td>'+(t.done?'✅':'☐')+'</td><td>'+esc(t.t)+'</td><td>'+(t.w?fmtD(new Date(t.w))+' '+fmtT(new Date(t.w)):'—')+'</td></tr>').join('');return printHtml('مهامي',r?'<table><tr><th></th><th>المهمة</th><th>الموعد</th></tr>'+r+'</table>':'<p>مفيش مهام.</p>')}
+function printExp(){const r=exp.slice().reverse().map(x=>'<tr><td>'+fmtD(new Date(x.t))+'</td><td>'+esc(x.c)+'</td><td>'+toAr(x.a)+'</td></tr>').join('');const tot=exp.reduce((a,b)=>a+b.a,0);return printHtml('مصاريفي',r?'<table><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th></tr>'+r+'</table><p>الإجمالي: '+toAr(+tot.toFixed(2))+' جنيه</p>':'<p>مفيش مصاريف.</p>')}
+function printChat(){const h=hist.map(([r,t])=>'<p><b>'+(r==='u'?'أنا':'المساعد')+':</b> '+esc(t)+'</p>').join('');return printHtml('محادثتي',h||'<p>مفيش محادثة.</p>')}
+function printText(){const t=$('#txt').value.trim();const o=$('#tout').textContent;return (t||o)?printHtml('تحليل نص',(o?'<pre style="white-space:pre-wrap;font-family:inherit">'+esc(o)+'</pre>':'')+(t?'<hr>'+t.split(/\n{2,}/).map(p=>'<p>'+esc(p)+'</p>').join(''):'')):'الصق نص الأول.'}
+function printHabits(){const r=habits.map(h=>'<tr><td>'+esc(h.n)+'</td><td>'+toAr(streak(h))+'</td><td>'+(h.d.includes(new Date().toDateString())?'✅':'⏳')+'</td></tr>').join('');return printHtml('عاداتي',r?'<table><tr><th>العادة</th><th>السلسلة</th><th>النهاردة</th></tr>'+r+'</table>':'<p>مفيش عادات.</p>')}
+/* --- مصاريف: مقارنة شهور + خريطة حرارية --- */
+function expMonths(n=6){const now=new Date(),out=[];for(let i=n-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);const tot=exp.filter(x=>{const y=new Date(x.t);return y.getFullYear()===d.getFullYear()&&y.getMonth()===d.getMonth()}).reduce((a,b)=>a+b.a,0);out.push({d,tot})}return out}
+function monthsText(n=6){const ms=expMonths(n);if(!ms.some(m=>m.tot))return 'مفيش مصاريف مسجلة في آخر '+toAr(n)+' شهور.';const cur=ms[ms.length-1].tot,prev=ms[ms.length-2]?ms[ms.length-2].tot:0;const diff=prev?Math.round((cur-prev)/prev*100):0;return 'مصاريف آخر '+toAr(n)+' شهور:\n'+ms.map(m=>'• '+months[m.d.getMonth()]+' '+toAr(m.d.getFullYear())+': '+toAr(+m.tot.toFixed(0))+' جنيه').join('\n')+(prev?'\nالشهر ده مقابل اللي فات: '+(diff>=0?'+':'')+toAr(diff)+'٪':'\nمفيش شهر سابق للمقارنة.')}
+function heatHtml(){const t=dayStart(new Date()),cells=[];for(let i=34;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);const tot=exp.filter(x=>dayStart(new Date(x.t)).getTime()===d.getTime()).reduce((a,b)=>a+b.a,0);cells.push({d,tot})}
+ const mx=Math.max(1,...cells.map(c=>c.tot));return '<div class="hm">'+cells.map(c=>'<span title="'+fmtD(c.d)+': '+toAr(+c.tot.toFixed(0))+' جنيه" style="background:var(--ac);opacity:'+(c.tot?Math.max(.18,c.tot/mx):.07)+'"></span>').join('')+'</div>'}
+const _rl0=renderLife;renderLife=function(){_rl0();const page=document.querySelector('#p-life .page');if(!page)return;const old=document.querySelector('#expMore');if(old)old.remove();
+ const d=document.createElement('div');d.id='expMore';const ms=expMonths(6);const mx=Math.max(1,...ms.map(m=>m.tot));
+ d.innerHTML='<h3>📊 مقارنة الشهور</h3>'+ms.map(m=>'<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span class="note" style="width:86px">'+months[m.d.getMonth()]+' '+toAr(m.d.getFullYear())+'</span><div class="bar" style="flex:1"><i style="width:'+(m.tot/mx*100).toFixed(1)+'%"></i></div><b style="font-size:12px">'+toAr(+m.tot.toFixed(0))+'</b></div>').join('')+'<h3>🔥 خريطة آخر ٣٥ يوم</h3>'+heatHtml()+'<p class="note">كل مربع يوم؛ اللون الغامق = صرف أكتر. دوس على المربع تشوف اليوم.</p>';
+ page.appendChild(d)};
+(function(){const s=document.createElement('style');s.textContent='.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}.hm span{aspect-ratio:1;border-radius:4px;display:block}';document.head.appendChild(s)})();
+(function(){const pairs=[['#p-text .page','🖨️ طباعة / PDF',printText],['#p-tasks .page','🖨️ اطبع مهامي',printTasks],['#p-life .page','🖨️ اطبع مصاريفي',printExp]];
+ pairs.forEach(([sel,label,fn])=>{const page=document.querySelector(sel);if(!page)return;const b=document.createElement('button');b.className='s';b.textContent=label;b.style.marginTop='8px';b.onclick=fn;page.appendChild(b)})})();
+/* --- أوامر جديدة --- */
+const _brain1=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
+ if(/^(?:ال)?مراجعه|^مراجعه النهارده|^كروت المستحقه|^راجع$/.test(n)){const st=srsStats();show('study');srsReviewUI();return 'المراجعة: عندك '+toAr(st.due)+' كارت مستحق النهاردة (إجمالي '+toAr(st.total)+'، متعلم '+toAr(st.learned)+').\nفتحت تبويب مذاكرة — دوس "أظهر الإجابة" وبعدها "عرفتها" أو "نسيتها".'+(st.due?'':'\nمفيش مستحق. تقدر تجهز كروت من مستنداتك بزر "جهّز كروت".')}
+ if(/جهز كروت|كروت جديده|اعمل كروت/.test(n)){const m=srsMake(15);show('study');srsReviewUI();return m?'جهزت '+toAr(m)+' كارت من مستنداتك. هترجعلك بالتدريج: بكرة، بعده ٣ أيام، أسبوع...':'ضيف مستندات من تبويب "مستنداتي" الأول.'}
+ if(/اطبع|طباعه|pdf|بي دي اف/.test(n)){if(/مهام|مهمه/.test(n))return printTasks();if(/مصاريف|فلوس/.test(n))return printExp();if(/عادات|عادة/.test(n))return printHabits();if(/محادثه|شات|كلامنا/.test(n))return printChat();return printText()}
+ if(/مصاريف.*(شهور|شهر)|مقارنه الشهور|مصاريفي السنه/.test(n))return monthsText(6);
+ return _brain1(raw)};
+const _quick1=quick;quick=function(r){const q=_quick1(r);if(/كارت|مراجعه|مستحق/.test(r))q.push('المراجعة النهاردة');if(/مصاريف|جنيه/.test(r))q.push('مصاريف اخر 6 شهور');return q.slice(0,3)};
+['المراجعة النهاردة','اطبع مهامي','مصاريف اخر 6 شهور'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+(function(){const m=document.querySelector('#msgs');if(m)m.setAttribute('aria-live','polite');document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){e.preventDefault();const i=document.querySelector('#inp');if(i)i.focus()}});})();
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
