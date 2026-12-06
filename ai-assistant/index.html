@@ -122,14 +122,14 @@ header button{background:none;border:0;color:var(--tx);font-size:18px;cursor:poi
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-const LS={get(k,d){try{const v=localStorage.getItem('ai_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ai_'+k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem('ai_'+k);if(v===null)return d;const p=JSON.parse(v);if(Array.isArray(d))return Array.isArray(p)?p:d;if(d!==null&&typeof d==='object')return(p!==null&&typeof p==='object'&&!Array.isArray(p))?p:d;if(typeof d==='string')return typeof p==='string'?p:d;if(typeof d==='boolean')return typeof p==='boolean'?p:!!p;if(d===null)return(typeof p==='number'&&isFinite(p))?p:null;return p}catch(e){try{localStorage.removeItem('ai_'+k)}catch(_){}return d}},set(k,v){try{localStorage.setItem('ai_'+k,JSON.stringify(v))}catch(e){}}};
 const AD='٠١٢٣٤٥٦٧٨٩';
 const norm=s=>String(s).replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'');
 const toAr=n=>String(n).replace(/\d/g,d=>AD[d]);
 const TABS=[['chat','💬 محادثة'],['text','📄 تحليل نص'],['docs','📚 مستنداتي'],['study','🎓 مذاكرة'],['life','💰 حياتي'],['write','✍️ كتابة'],['tasks','✅ مهامي'],['me','🧠 أنا']];
 TABS.forEach(([id,l],i)=>{const b=document.createElement('button');b.textContent=l;b.dataset.id=id;if(!i)b.className='on';b.onclick=()=>show(id);$('#tabs').appendChild(b)});
 function show(id){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='me')renderMe();if(id==='tasks')renderTasks();if(id==='life')renderLife()}
-let lastNum;let mem=LS.get('mem',{}),usage=LS.get('usage',{}),tasks=LS.get('tasks',[]),hist=LS.get('hist',[]);
+let lastNum;let mem=LS.get('mem',{}),usage=LS.get('usage',{}),tasks=LS.get('tasks',[]),hist=LS.get('hist',[]);tasks=tasks.filter(x=>x&&typeof x==='object');hist=hist.filter(x=>Array.isArray(x)&&x.length>=2);
 function bump(k){usage[k]=(usage[k]||0)+1;usage._h=usage._h||{};const h=new Date().getHours();usage._h[h]=(usage._h[h]||0)+1;LS.set('usage',usage)}
 function add(role,t,save=true){const d=document.createElement('div');d.className='m '+(role==='u'?'u':'b');d.textContent=t;const tm=document.createElement('small');tm.textContent=fmtT(new Date())+(role==='b'?' • اضغط للنسخ':'');d.appendChild(tm);if(role==='b')d.onclick=()=>{try{navigator.clipboard.writeText(t);tm.textContent='تم النسخ ✓'}catch(e){}};$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9;if(save){hist.push([role,t]);hist=hist.slice(-60);LS.set('hist',hist)}}
 const CHIPS=['اهلا','كام الساعة','احسب 120*3.5+7','حول 5 كيلو الى باوند','بعد 45 يوم هيبقى امتى','فكرني اشتري لبن بكرا الساعة 5','اسمي محمد','انت عارف اسمي؟','نكتة','ايه اللي تعرفه عني؟','ابحث في مستنداتي عن الاجازة','عد تنازلي 5 دقايق','صرفت 50 على اكل','مصاريفي','ضيف عاده رياضة','قسم 450 على 4','وزني 80 وطولي 175','قسط قرض 100000 بفايده 18 لمده 5 سنين','اختار بين شاي او قهوة','اقتراحات','ملخص يومي','سعر الدولار 50','100 دولار بكام'];
@@ -148,7 +148,7 @@ function parseWhen(t){const n=norm(t);const d=new Date();let hit=false,m;
  return hit?d:null}
 function stripWhen(t){return norm(t).replace(/فكرني|ذكرني|ضيف مهمه|ضيف|سجل مهمه|سجل|بعد بكره|بعد بكرا|بكره|بكرا|النهارده|الساعه\s*\d+(:\d+)?\s*(م|مساء|ص|الصبح|بالليل|العصر)?|بعد\s*\d+\s*\S+/g,' ').replace(/\s+/g,' ').trim().replace(/^(اني|ان)\s/,'')}
 function remember(k,v){mem[k]=v;LS.set('mem',mem)}
-let exp=LS.get('exp',[]),habits=LS.get('habits',[]);
+let exp=LS.get('exp',[]),habits=LS.get('habits',[]);exp=exp.filter(x=>x&&typeof x==='object');habits=habits.filter(x=>x&&typeof x==='object').map(h=>({...h,d:Array.isArray(h.d)?h.d:[]}));
 function monthTotal(){const m=new Date().getMonth();return exp.filter(x=>new Date(x.t).getMonth()===m).reduce((a,b)=>a+b.a,0)}
 function streak(h){let c=0;const d=new Date();while(h.d.includes(d.toDateString())){c++;d.setDate(d.getDate()-1)}if(!c){d.setDate(d.getDate()-1);while(h.d.includes(d.toDateString())){c++;d.setDate(d.getDate()-1)}}return c}
 let lastIntent=null;
@@ -310,7 +310,7 @@ $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRe
 $('#wipe').onclick=()=>{if(confirm('تمسح كل بياناتك؟')){Object.keys(localStorage).filter(k=>k.startsWith('ai_')).forEach(k=>localStorage.removeItem(k));location.reload()}};
 
 /* docs: BM25 search */
-let docs=LS.get('docs',[]);
+let docs=LS.get('docs',[]);docs=docs.filter(x=>x&&typeof x==='object'&&typeof x.text==='string');
 function chunks(t){const parts=t.replace(/\r/g,'').split(/\n{2,}/).map(x=>x.trim()).filter(x=>x.length>15);const out=[];parts.forEach(p=>{if(p.length<400)out.push(p);else{let cur='';sents(p).forEach(x=>{if((cur+x).length>350){out.push(cur.trim());cur=''}cur+=x+' '});if(cur.trim())out.push(cur.trim())}});return out}
 function searchDocs(q,k=3){const Q=words(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length||!docs.length)return[];const all=[];docs.forEach(d=>chunks(d.text).forEach(c=>all.push({d:d.name,c,w:words(c)})));if(!all.length)return[];const N=all.length,avg=all.reduce((a,x)=>a+x.w.length,0)/N;const df={};all.forEach(x=>new Set(x.w).forEach(w=>df[w]=(df[w]||0)+1));
  const stem=w=>{w=w.replace(/^(وال|بال|لل|ال)/,'');if(w.length>4)w=w.replace(/(ات|ان|ين|ون|ها)$/,'');if(w.length>3)w=w.replace(/[اهيو]$/,'');return w};

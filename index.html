@@ -16,19 +16,19 @@ html,body{margin:0;height:100%;background:#14122b;color:#fff;font-family:system-
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 .bar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1d1a3d;border-bottom:1px solid #342f6b;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .bar::-webkit-scrollbar{display:none}
-.btn{background:#2d2865;padding:8px 12px;border-radius:10px;white-space:nowrap;font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.btn{background:#2d2865;padding:8px 12px;border-radius:10px;white-space:nowrap;font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .btn:active{transform:scale(.96)}
 .btn.hot{background:linear-gradient(135deg,#ff7a45,#ff3d71)}
 .btn.green{background:linear-gradient(135deg,#21c97a,#12a35e)}
 .btn.blue{background:linear-gradient(135deg,#3d8bff,#6a5cff)}
 .btn.on{outline:2px solid #ffd54a;background:#4a3f9c}
 .btn[disabled]{opacity:.35}
-@media(max-width:640px){#title{flex:1 1 100%!important;max-width:none!important}.bar#topbar{flex-wrap:wrap}.bar#topbar .btn{padding:6px 9px;font-size:13px;min-height:36px}}
-#title{background:#14122b;border:1px solid #342f6b;color:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;min-width:110px;max-width:200px;flex:1;min-height:40px}
+@media(max-width:640px){#title{flex:1 1 100%!important;max-width:none!important}.bar#topbar{flex-wrap:wrap}.bar#topbar .btn{padding:6px 9px;font-size:13px;min-height:44px}}
+#title{background:#14122b;border:1px solid #342f6b;color:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;min-width:110px;max-width:200px;flex:1;min-height:44px}
 #stage{flex:1;position:relative;min-height:0;background:#000}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #tabs{display:flex;gap:6px;padding:5px 8px;background:#181533;overflow-x:auto;scrollbar-width:none;align-items:center}
-.tab{background:#2a2560;padding:6px 12px;border-radius:8px;font-size:13px;white-space:nowrap;min-height:32px}
+.tab{background:#2a2560;padding:6px 12px;border-radius:8px;font-size:13px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
 .tab.on{background:#ffd54a;color:#222;font-weight:800}
 #pal{display:flex;gap:6px;padding:6px 8px;background:#1d1a3d;overflow-x:auto;border-top:1px solid #342f6b;scrollbar-width:none}
 #pal::-webkit-scrollbar{display:none}
@@ -53,16 +53,16 @@ body.playing #hint{display:none}
 .card h2{margin:0 0 10px;font-size:18px}
 .row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
 .row label{flex:1;min-width:110px;font-size:14px}
-select,input[type=number],input[type=text],textarea{background:#14122b;border:1px solid #342f6b;color:#fff;border-radius:8px;padding:8px;font:inherit;max-width:100%}
+select,input[type=number],input[type=text],textarea{background:#14122b;border:1px solid #342f6b;color:#fff;border-radius:8px;padding:8px;font:inherit;max-width:100%;min-height:44px}
 textarea{width:100%;min-height:70px;direction:ltr;font-size:12px}
 .sw{display:flex;gap:6px;flex-wrap:wrap}
-.sw button{width:38px;height:38px;border-radius:10px;border:2px solid transparent}
+.sw button{width:44px;height:44px;border-radius:10px;border:2px solid transparent}
 .sw button.on{border-color:#ffd54a}
 .gl{display:flex;gap:8px;align-items:center;background:#26205a;padding:8px;border-radius:10px;margin:6px 0}
 .gl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl small{opacity:.6}
 .tpl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tpl button{background:#2d2865;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:14px}
+.tpl button{background:#2d2865;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:14px;min-height:44px}
 .tpl small{display:block;font-weight:400;opacity:.7;margin-top:3px;font-size:11px}
 #toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:24px;font-weight:700;z-index:200;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90%;text-align:center}
 #toast.show{opacity:1}
@@ -212,7 +212,10 @@ function blankLevel(w,h){
 const L=()=>G.levels[cur];
 
 /* ---------- storage ---------- */
-function loadAll(){try{return JSON.parse(localStorage.getItem("gm_games")||"[]")}catch(e){return[]}}
+function isObj(v){return v!==null&&typeof v==="object"&&!Array.isArray(v)}
+function saneLevel(lv){if(!isObj(lv))return null;const w=Math.max(8,Math.min(200,+lv.w||60)),h=Math.max(8,Math.min(60,+lv.h||18));const o=Array.isArray(lv.o)?lv.o.filter(isObj).slice(0,3000).map(q=>({...q,x:+q.x||0,y:+q.y||0,w:Math.max(1,+q.w||1),h:Math.max(1,+q.h||1)})):[];return{...lv,w,h,o}}
+function saneGame(g){if(!isObj(g)||!Array.isArray(g.levels))return null;const levels=g.levels.map(saneLevel).filter(Boolean);if(!levels.length)return null;return{...g,id:typeof g.id==="string"&&g.id?g.id:"g"+Date.now().toString(36),title:String(g.title||"لعبة").slice(0,40),levels}}
+function loadAll(){try{const v=JSON.parse(localStorage.getItem("gm_games")||"[]");if(!Array.isArray(v))throw 0;return v.map(saneGame).filter(Boolean)}catch(e){try{localStorage.removeItem("gm_games")}catch(_){}return[]}}
 function saveCur(){
   if(shared||!G)return;
   const all=loadAll(); const i=all.findIndex(g=>g.id===G.id);
@@ -972,6 +975,7 @@ function pack(g){
     L:g.levels.map(l=>({d:l.dark?1:0,t:l.title||"",w:l.w,h:l.h,o:l.o.map(o=>{const a=[o.t,o.x,o.y,o.w,o.h];if(o.t==="mover"||o.t==="saw"||o.t==="belt")a.push(o.r||4,o.v|0);if(o.t==="sign")a.push(o.s||"");return a})}))};
 }
 function unpack(p){
+  if(!isObj(p)||!Array.isArray(p.L)||!p.L.length)throw 0;
   const g=newGame(p.n);g.mode=p.m==="top"?"top":"plat";g.theme=THEMES[p.th]?p.th:"day";g.char=CHARS[p.c]?p.c:"cat";g.col=/^#[0-9a-f]{3,8}$/i.test(p.k)?p.k:COLS[0];g.lives=Math.max(1,Math.min(9,p.l|0||3));g.imgP=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]{20,20000}$/.test(p.ip||"")?p.ip:"";g.imgE=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]{20,20000}$/.test(p.ie||"")?p.ie:"";g.imgB=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]{20,20000}$/.test(p.ib||"")?p.ib:"";g.imgT=/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]{20,20000}$/.test(p.it||"")?p.it:"";g.tl=Math.max(0,Math.min(999,p.tl|0));g.story=String(p.sy||"").slice(0,400);g.req=!!p.q;g.ph=PHYS[p.ph|0]?p.ph|0:0;
   g.title=String(p.n||"لعبة").slice(0,40);
   g.levels=p.L.slice(0,12).map(l=>({dark:l.d?1:0,title:String(l.t||"").slice(0,50),w:Math.max(8,Math.min(200,l.w|0)),h:Math.max(8,Math.min(60,l.h|0)),o:l.o.slice(0,3000).filter(a=>PINFO[a[0]]).map(a=>{const o={t:a[0],x:a[1]|0,y:a[2]|0,w:Math.max(1,a[3]|0),h:Math.max(1,a[4]|0)};if(o.t==="mover"||o.t==="saw"||o.t==="belt"){o.r=a[5]||4;o.v=a[6]|0}if(o.t==="sign")o.s=String(a[5]||"").slice(0,60);return o})}));
@@ -1101,14 +1105,14 @@ $("bGames").onclick=openGames;$("gClose").onclick=()=>$("mGames").classList.remo
 $("gNew").onclick=()=>{G=newGame();cur=0;undoS=[];redoS=[];sel=null;cam.x=cam.y=0;saveCur();$("mGames").classList.remove("show");refreshAll()};
 $("gExp").onclick=()=>{const b=new Blob([JSON.stringify(G)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(G.title||"game")+".json";a.click()};
 $("gImp").onclick=()=>$("gFile").click();
-$("gFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);G=j.L?unpack(j):j;if(!G.levels)throw 0;G.id="g"+Date.now().toString(36);cur=0;saveCur();$("mGames").classList.remove("show");refreshAll();toast("اتفتحت اللعبة")}catch(er){toast("الملف ده مش لعبة صالحة")}};r.readAsText(f)};
+$("gFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);G=j&&j.L?unpack(j):saneGame(j);if(!G||!G.levels.length)throw 0;G.id="g"+Date.now().toString(36);cur=0;saveCur();$("mGames").classList.remove("show");refreshAll();toast("اتفتحت اللعبة")}catch(er){toast("الملف ده مش لعبة صالحة")}};r.readAsText(f)};
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("pointerdown",e=>{if(e.target===m)m.classList.remove("show")}));
 
 /* ---------- boot ---------- */
 async function boot(){
   const m=location.hash.match(/#p=([A-Za-z0-9_-]+)/);
   if(m){
-    try{G=unpack(JSON.parse(await dec(m[1])));shared=true;cur=0;
+    try{G=unpack(JSON.parse(await dec(m[1])));if(!G||!Array.isArray(G.levels)||!G.levels.length)throw 0;shared=true;cur=0;
       resize();startPlay(0);return}
     catch(e){toast("اللينك ده مش شغال");}
   }
