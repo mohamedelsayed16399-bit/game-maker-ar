@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:#14122b;color:#fff;font-family:system-
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 .bar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1d1a3d;border-bottom:1px solid #342f6b;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .bar::-webkit-scrollbar{display:none}
-.btn{background:#2d2865;padding:8px 12px;border-radius:10px;white-space:nowrap;font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.btn{background:#2d2865;padding:8px 12px;border-radius:10px;white-space:nowrap;font-size:14px;font-weight:600;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn:active{transform:scale(.96)}
 .btn.hot{background:linear-gradient(135deg,#ff7a45,#ff3d71)}
 .btn.green{background:linear-gradient(135deg,#21c97a,#12a35e)}
@@ -165,12 +165,26 @@ textarea{width:100%;min-height:70px;direction:ltr;font-size:12px}
   <div class="row"><textarea id="askA" style="display:none"></textarea></div>
   <div class="row"><button class="btn green" id="askOk">تمام</button><button class="btn" id="askCancel">إلغاء</button></div>
 </div></div>
+<div class="modal" id="mConfirm"><div class="card">
+  <h2 id="cfT"></h2>
+  <div class="row"><button class="btn hot" id="cfOk">أيوه، متأكد</button><button class="btn" id="cfCancel">إلغاء</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
 "use strict";
 const T=40;
 const $=id=>document.getElementById(id);
+/* muse-fix: safe storage wrapper — falls back to memory when localStorage is blocked */
+window.museLS=(function(){var mem={},ls=null;try{ls=window.localStorage;ls.setItem('__muse_t','1');ls.removeItem('__muse_t');}catch(e){ls=null;}
+function keys(){try{return ls?Object.keys(ls):Object.keys(mem);}catch(e){return Object.keys(mem);}}
+return{
+ getItem:function(k){try{var v=ls?ls.getItem(k):null;return v!==null&&v!==undefined?v:(k in mem?mem[k]:null);}catch(e){return k in mem?mem[k]:null;}},
+ setItem:function(k,v){mem[k]=String(v);try{if(ls)ls.setItem(k,v);}catch(e){}},
+ removeItem:function(k){delete mem[k];try{if(ls)ls.removeItem(k);}catch(e){}},
+ key:function(i){var ks=keys();return i<ks.length?ks[i]:null;},
+ get length(){return keys().length;}
+};})();
 const THEMES={
   day:{hill:["#9fdc9a","#79c47a"],n:"نهار",top:"#5ec8ff",bot:"#d8f3ff",blk:"#7a5230",blk2:"#8fd14f",deco:"cloud"},
   sunset:{hill:["#6b3a7d","#4a2a66"],n:"غروب",top:"#3b1c6b",bot:"#ff8a5c",blk:"#4a2340",blk2:"#ffb347",deco:"cloud"},
@@ -215,12 +229,12 @@ const L=()=>G.levels[cur];
 function isObj(v){return v!==null&&typeof v==="object"&&!Array.isArray(v)}
 function saneLevel(lv){if(!isObj(lv))return null;const w=Math.max(8,Math.min(200,+lv.w||60)),h=Math.max(8,Math.min(60,+lv.h||18));const o=Array.isArray(lv.o)?lv.o.filter(isObj).slice(0,3000).map(q=>({...q,x:+q.x||0,y:+q.y||0,w:Math.max(1,+q.w||1),h:Math.max(1,+q.h||1)})):[];return{...lv,w,h,o}}
 function saneGame(g){if(!isObj(g)||!Array.isArray(g.levels))return null;const levels=g.levels.map(saneLevel).filter(Boolean);if(!levels.length)return null;return{...g,id:typeof g.id==="string"&&g.id?g.id:"g"+Date.now().toString(36),title:String(g.title||"لعبة").slice(0,40),levels}}
-function loadAll(){try{const v=JSON.parse(localStorage.getItem("gm_games")||"[]");if(!Array.isArray(v))throw 0;return v.map(saneGame).filter(Boolean)}catch(e){try{localStorage.removeItem("gm_games")}catch(_){}return[]}}
+function loadAll(){try{const v=JSON.parse(museLS.getItem("gm_games")||"[]");if(!Array.isArray(v))throw 0;return v.map(saneGame).filter(Boolean)}catch(e){try{museLS.removeItem("gm_games")}catch(_){}return[]}}
 function saveCur(){
   if(shared||!G)return;
   const all=loadAll(); const i=all.findIndex(g=>g.id===G.id);
   if(i>=0)all[i]=G;else all.unshift(G);
-  try{localStorage.setItem("gm_games",JSON.stringify(all));localStorage.setItem("gm_last",G.id)}catch(e){}
+  try{museLS.setItem("gm_games",JSON.stringify(all));museLS.setItem("gm_last",G.id)}catch(e){}
 }
 let saveT=0;function dirty(){clearTimeout(saveT);saveT=setTimeout(saveCur,400)}
 
@@ -529,7 +543,7 @@ function buildTabs(){
   const tt=document.createElement("button");tt.className="tab";tt.textContent="✎ عنوان المرحلة";tt.onclick=()=>{const lv=L();askText("اكتب عنوان أو جملة قصيرة تظهر في أول المرحلة",lv.title||"",v=>{snap();lv.title=v.slice(0,50);dirty()})};t.appendChild(tt);
   const dk=document.createElement("button");dk.className="tab";dk.textContent=L().dark?"🌑 مظلمة ✓":"🌑 مظلمة";dk.onclick=()=>{snap();L().dark=L().dark?0:1;dirty();buildTabs();toast(L().dark?"المرحلة بقت مظلمة: اللاعب بس هو اللي منور":"المرحلة رجعت عادية")};t.appendChild(dk);
   const a=document.createElement("button");a.className="tab";a.textContent="+ مرحلة";a.onclick=()=>{if(G.levels.length>=12){toast("أقصى عدد ١٢ مرحلة");return}snap();G.levels.push(blankLevel(L().w,L().h));cur=G.levels.length-1;sel=null;cam.x=cam.y=0;dirty();refreshAll()};t.appendChild(a);
-  if(G.levels.length>1){const d=document.createElement("button");d.className="tab";d.textContent="− احذف دي";d.onclick=()=>{if(!confirm("تمسح مرحلة "+(cur+1)+"؟"))return;snap();G.levels.splice(cur,1);cur=Math.max(0,cur-1);sel=null;dirty();refreshAll()};t.appendChild(d)}
+  if(G.levels.length>1){const d=document.createElement("button");d.className="tab";d.textContent="− احذف دي";d.onclick=async()=>{if(!await confirmBox("تمسح مرحلة "+(cur+1)+"؟"))return;snap();G.levels.splice(cur,1);cur=Math.max(0,cur-1);sel=null;dirty();refreshAll()};t.appendChild(d)}
 }
 function refreshAll(){$("title").value=G.title;buildTabs();buildPal();showProps();syncTools();updUndo();dirty()}
 
@@ -861,7 +875,7 @@ function stepPlay(dt){
 function levelDone(){
   SFX.win();P.score+=100;
   const st=1+(P.coins.length===0?1:0)+((P.ld||0)===0?1:0);P.starTot=(P.starTot||0)+st;P.starMax=(P.starMax||0)+3;P.score+=st*20;
-  const stS="★".repeat(st)+"☆".repeat(3-st);try{const k="gm_st_"+(G.title||"")+"_"+G.levels.length+"_"+P.lvl;if(st>(+localStorage.getItem(k)||0))localStorage.setItem(k,st)}catch(e){}P.starShow=2.2;P.starTxt=stS;
+  const stS="★".repeat(st)+"☆".repeat(3-st);try{const k="gm_st_"+(G.title||"")+"_"+G.levels.length+"_"+P.lvl;if(st>(+museLS.getItem(k)||0))museLS.setItem(k,st)}catch(e){}P.starShow=2.2;P.starTxt=stS;
   if(P.lvl+1<G.levels.length){P.state="win";puff(P.player.x,P.player.y,"#fff",20);say("أحسنت! "+stS);
     const PP=P;setTimeout(()=>{if(!P||P!==PP||P.state!=="win"||P.testing||P.lvl+1>=G.levels.length)return;P.lvl++;loadLevel()},1800)}
   else endGame(true);
@@ -869,13 +883,13 @@ function levelDone(){
 function endGame(win){
   P.state="over";
   if(P.testing)return;musicOff();if(win){/*R24jingle*/[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,0.25,"triangle",0.08),i*140))}
-  let best=0;try{const k="gm_best_"+(G.title||"")+"_"+G.levels.length;best=+localStorage.getItem(k)||0;if(win&&P.score>best){best=P.score;localStorage.setItem(k,best)}}catch(e){}
+  let best=0;try{const k="gm_best_"+(G.title||"")+"_"+G.levels.length;best=+museLS.getItem(k)||0;if(win&&P.score>best){best=P.score;museLS.setItem(k,best)}}catch(e){}
   P.best=best;
   $("overT").textContent=win?"كسبت! 🎉":"خسرت";
   if(win){P.conf=[];const cols=["#ff6b6b","#ffd43b","#51cf66","#4dabf7","#da77f2","#ff922b"];for(let i=0;i<140;i++)P.conf.push({x:Math.random()*CW,y:-Math.random()*CH,vx:(Math.random()-.5)*60,vy:90+Math.random()*160,w:6+Math.random()*6,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*10,c:cols[i%6]});P.confT=0}
   $("overS").textContent=(P.starMax?"النجوم: "+P.starTot+"/"+P.starMax+" ★ · ":"")+"النقاط: "+P.score+" · الوقت: "+Math.round(P.time)+" ثانية"+(P.best?" · أفضل نتيجة: "+P.best:"");
   const ls=$("lvlSel");ls.innerHTML="";
-  if(G.levels.length>1){G.levels.forEach((_,i)=>{let st=0;try{st=+localStorage.getItem("gm_st_"+(G.title||"")+"_"+G.levels.length+"_"+i)||0}catch(e){}const bt=document.createElement("button");bt.className="btn";bt.style.cssText="min-width:74px;line-height:1.3";bt.innerHTML="مرحلة "+(i+1)+"<br><span style='color:#ffd43b'>"+"★".repeat(st)+"<span style='color:#888'>"+"★".repeat(3-st)+"</span></span>";bt.onclick=()=>startPlay(i);ls.appendChild(bt)})}
+  if(G.levels.length>1){G.levels.forEach((_,i)=>{let st=0;try{st=+museLS.getItem("gm_st_"+(G.title||"")+"_"+G.levels.length+"_"+i)||0}catch(e){}const bt=document.createElement("button");bt.className="btn";bt.style.cssText="min-width:74px;line-height:1.3";bt.innerHTML="مرحلة "+(i+1)+"<br><span style='color:#ffd43b'>"+"★".repeat(st)+"<span style='color:#888'>"+"★".repeat(3-st)+"</span></span>";bt.onclick=()=>startPlay(i);ls.appendChild(bt)})}
   $("overA").textContent="العب تاني";$("over").classList.add("show");
 }
 function centerCam(snapNow){
@@ -1004,6 +1018,13 @@ function askText(title,def,cb,multi){$("askT").textContent=title;$("askI").style
 $("askOk").onclick=()=>{const v=($("askA").style.display!=="none"?$("askA"):$("askI")).value;$("mAsk").classList.remove("show");const cb=askCb;askCb=null;if(cb)cb(v)};
 $("askCancel").onclick=()=>{$("mAsk").classList.remove("show");askCb=null};
 $("askI").addEventListener("keydown",e=>{if(e.key==="Enter")$("askOk").click()});
+/* muse-fix: in-page confirm modal (replaces native confirm) */
+let cfRes=null;
+function confirmBox(msg){return new Promise(res=>{cfRes=res;$("cfT").textContent=msg;$("mConfirm").classList.add("show")})}
+function cfDone(v){$("mConfirm").classList.remove("show");const r=cfRes;cfRes=null;if(r)r(v)}
+$("cfOk").onclick=()=>cfDone(true);
+$("cfCancel").onclick=()=>cfDone(false);
+$("mConfirm").addEventListener("pointerdown",e=>{if(e.target===$("mConfirm"))cfDone(false)});
 function stopPlay(){$("story").classList.remove("show");
   if(shared){// open copy in editor
     shared=false;G.id="g"+Date.now().toString(36);history.replaceState(null,"",location.pathname);
@@ -1063,8 +1084,8 @@ function autoTest(li){
   return res;
 }
 $("bCheck").onclick=()=>{const r=autoTest(cur);toast((r.ok?"✓ ":"⚠ ")+r.msg)};
-$("bGen").onclick=()=>{if(L().o.length>4&&!confirm("المرحلة هتتبدل بمرحلة عشوائية. متأكد؟"))return;snap();const lv=L();const g=genLevel(G.mode,lv.w,lv.h,0,1+cur*0.5);G.levels[cur]=g;sel=null;cam.x=cam.y=0;dirty();refreshAll()};
-$("bClear").onclick=()=>{if(!confirm("تفضّي المرحلة؟ (تقدر تتراجع)"))return;snap();const lv=L();G.levels[cur]=blankLevel(lv.w,lv.h);sel=null;dirty();refreshAll()};
+$("bGen").onclick=async()=>{if(L().o.length>4&&!await confirmBox("المرحلة هتتبدل بمرحلة عشوائية. متأكد؟"))return;snap();const lv=L();const g=genLevel(G.mode,lv.w,lv.h,0,1+cur*0.5);G.levels[cur]=g;sel=null;cam.x=cam.y=0;dirty();refreshAll()};
+$("bClear").onclick=async()=>{if(!await confirmBox("تفضّي المرحلة؟ (تقدر تتراجع)"))return;snap();const lv=L();G.levels[cur]=blankLevel(lv.w,lv.h);sel=null;dirty();refreshAll()};
 // settings
 function openSet(){
   $("sMode").value=G.mode;$("sPhys").innerHTML=Object.entries(PHYS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");$("sPhys").value=G.ph|0;$("sLives").value=G.lives;$("sTL").value=G.tl|0;$("sReq").checked=G.req;$("sW").value=L().w;$("sH").value=L().h;
@@ -1094,7 +1115,7 @@ function openGames(){
   all.forEach(g=>{
     const d=document.createElement("div");d.className="gl";d.innerHTML="<img width=60 height=30 alt=\"\" style=\"border-radius:6px\"><b></b><small></small>";d.querySelector("img").src=thumb(g.levels[0],g.theme);d.querySelector("b").textContent=g.title+(g.id===G.id?" (الحالية)":"");d.querySelector("small").textContent=g.levels.length+" مراحل";
     const o=document.createElement("button");o.className="btn blue";o.textContent="افتح";o.onclick=()=>{G=JSON.parse(JSON.stringify(g));cur=0;undoS=[];redoS=[];sel=null;cam.x=cam.y=0;$("mGames").classList.remove("show");refreshAll()};
-    const x=document.createElement("button");x.className="btn";x.textContent="مسح";x.onclick=()=>{if(!confirm("تمسح لعبة «"+g.title+"»؟"))return;const a=loadAll().filter(q=>q.id!==g.id);localStorage.setItem("gm_games",JSON.stringify(a));if(g.id===G.id){G=newGame();refreshAll()}openGames()};
+    const x=document.createElement("button");x.className="btn";x.textContent="مسح";x.onclick=async()=>{if(!await confirmBox("تمسح لعبة «"+g.title+"»؟"))return;const a=loadAll().filter(q=>q.id!==g.id);museLS.setItem("gm_games",JSON.stringify(a));if(g.id===G.id){G=newGame();refreshAll()}openGames()};
     d.appendChild(o);d.appendChild(x);l.appendChild(d)});
   const t=$("tplList");t.innerHTML="";
   TEMPLATES.forEach(tp=>{const b=document.createElement("button");{const gg=tp.mk();b.innerHTML="<img alt=\"\" style=\"width:100%;border-radius:8px;margin-bottom:4px\" src=\""+thumb(gg.levels[0],gg.theme)+"\">"+tp.n+"<small>"+tp.d+"</small>"}b.onclick=()=>{TPL_VERIFY=true;try{G=tp.mk()}finally{TPL_VERIFY=false}cur=0;undoS=[];redoS=[];sel=null;cam.x=cam.y=0;saveCur();$("mGames").classList.remove("show");refreshAll();toast("اتحمّل القالب، عدّل عليه زي ما تحب")};t.appendChild(b)});
@@ -1116,9 +1137,9 @@ async function boot(){
       resize();startPlay(0);return}
     catch(e){toast("اللينك ده مش شغال");}
   }
-  const all=loadAll(),last=localStorage.getItem("gm_last");
+  const all=loadAll(),last=museLS.getItem("gm_last");
   G=all.find(g=>g.id===last)||all[0]||TEMPLATES[0].mk();
-  if(!localStorage.getItem("gm_seen")){localStorage.setItem("gm_seen","1");setTimeout(()=>$("mHelp").classList.add("show"),300)}
+  if(!museLS.getItem("gm_seen")){museLS.setItem("gm_seen","1");setTimeout(()=>$("mHelp").classList.add("show"),300)}
   if(!all.length){saveCur();setHint("اسحب أي عنصر من تحت وحطه على المرحلة. أو افتح ألعابي واختار قالب")}
   refreshAll();
 }
