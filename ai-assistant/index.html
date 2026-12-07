@@ -1429,7 +1429,10 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   th.addEventListener('click',()=>setTimeout(paint,30),true);
   paint();setTimeout(paint,400);
  }
+ /* خلي آخر رسالة (الترحيب) تبان كاملة بدل ما تتقص من تحت */
+ const scrollEnd=()=>{const m=document.getElementById('msgs');if(m)m.scrollTop=m.scrollHeight};
+ setTimeout(scrollEnd,300);setTimeout(scrollEnd,900);setTimeout(scrollEnd,1800);
 })();
 </script>
 </body>
-                                                                                                                                                                                                                                    </html>
+  </html>
