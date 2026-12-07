@@ -354,7 +354,7 @@ function renderLife(){const mo=exp.filter(x=>new Date(x.t).getMonth()===new Date
  const H=$('#hlist');H.innerHTML='';habits.forEach((h,i)=>{const td=new Date().toDateString(),done=h.d.includes(td);const d=document.createElement('div');d.className='item'+(done?' done':'');d.innerHTML='<input type="checkbox"><span></span><button class="s">حذف</button>';d.querySelector('input').checked=done;d.querySelector('span').textContent=h.n+'  🔥'+toAr(streak(h));d.querySelector('input').onchange=e=>{if(e.target.checked){if(!h.d.includes(td))h.d.push(td)}else h.d=h.d.filter(z=>z!==td);LS.set('habits',habits);renderLife()};d.querySelector('button').onclick=()=>{habits.splice(i,1);LS.set('habits',habits);renderLife()};H.appendChild(d)});if(!habits.length)H.innerHTML='<p class="note">مفيش عادات.</p>'}
 $('#eadd').onclick=()=>{const a=parseFloat($('#ea').value);if(!a)return;exp.push({a,c:$('#ec').value.trim()||'عام',t:Date.now()});LS.set('exp',exp);$('#ea').value='';$('#ec').value='';bump('exp');renderLife()};
 $('#hadd').onclick=()=>{const v=$('#hn').value.trim();if(!v)return;habits.push({n:v,d:[]});LS.set('habits',habits);$('#hn').value='';renderLife()};
-hist.forEach(([r,t])=>add(r,t,false));if(!hist.length)add('b','نصايح سريعة: اكتب "ملخص اليوم" أو "فكرني ... بكرا الساعة ٩ الصبح" أو "عد تنازلي ٥ دقايق". اضغط 🔊 عشان أقرا الردود بصوت، و🌓 للوضع الفاتح.',false);if(!hist.length)add('b','أهلا! أنا مساعدك الذكي. شغال كله جوه متصفحك، ومفيش بيانات بتخرج من جهازك. جرب الأزرار اللي تحت أو اكتب سؤالك.');
+hist.forEach(([r,t])=>add(r,t,false));if(!hist.length)add('b','نصايح سريعة: اكتب "ملخص اليوم" أو "فكرني ... بكرا الساعة ٩ الصبح" أو "عد تنازلي ٥ دقايق". اضغط 🔊 عشان أقرا الردود بصوت، و🌓 للوضع الفاتح.',false);if(!hist.length)add('b','أهلا! أنا مساعدك الذكي — شغال كله جوه متصفحك، ومفيش بيانات بتخرج من جهازك.');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ===== R19: يومي (هجري + مواقيت صلاة + محوّل) ===== */
@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='32';
+const APP_VER='33';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1412,5 +1412,24 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  }
 })();
 </script>
+<script id="r49">
+/* ===== R49: ارتفاع سطر أوضح للنصوص الصغيرة + أيقونة وضع مقروءة ===== */
+(function(){
+ window.R49=1;
+ const st=document.createElement('style');st.id='r49css';
+ st.textContent='.dash span{line-height:1.7;padding-top:3px;display:block}'
+  +'.dash b{line-height:1.4;padding-top:2px}'
+  +'#msgs .m{line-height:1.75}'
+  +'header h1{line-height:1.5}'
+  +'#spk{line-height:1.8;padding-top:3px}';
+ document.head.appendChild(st);
+ const th=document.getElementById('theme');
+ if(th){
+  const paint=()=>{const l=document.body.classList.contains('light');th.textContent=l?'☀️':'🌙';th.title=l?'الوضع الغامق':'الوضع الفاتح';th.setAttribute('aria-label',th.title);th.setAttribute('aria-pressed',l?'true':'false')};
+  th.addEventListener('click',()=>setTimeout(paint,30),true);
+  paint();setTimeout(paint,400);
+ }
+})();
+</script>
 </body>
-  </html>
+                                                                                                                                                                                                                                    </html>
