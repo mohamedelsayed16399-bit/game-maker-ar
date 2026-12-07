@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='30';
+const APP_VER='31';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1264,6 +1264,152 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  upd();setTimeout(upd,400);setTimeout(upd,1200);
  const _show47=show;
  show=function(n){const r=_show47(n);setTimeout(upd,140);return r};
+})();
+</script>
+<script id="r48">
+/* ===== R48: ترتيب التبويبات + «المزيد» للتبويبات النادرة (صفر تبويب مخفي) + شرائح بقطع على حدود صف + المزيد ===== */
+(function(){
+ window.R48=1;
+ /* عدّاد استخدام محلي بحت (localStorage) — مايلمسش عدّاد التطبيق، ومش بيغيّر ترتيب تلقائي */
+ function stat(kind,key){try{const k='r48stats';const o=JSON.parse(localStorage.getItem(k)||'{}');o[kind]=o[kind]||{};o[kind][key]=(o[kind][key]||0)+1;localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
+ window.r48stats=()=>{try{return JSON.parse(localStorage.getItem('r48stats')||'{}')}catch(e){return {}}};
+
+ const tabs=document.getElementById('tabs'), wrap=document.getElementById('tabsWrap'), chips=document.getElementById('chips');
+
+ /* ---------- ١) ترتيب وظيفي ثابت: الأهم والأكثر شخصية الأول ---------- */
+ const ORDER=['chat','day','me','tasks','docs','study','life','write','text'];
+ if(tabs){
+  const btns=[...tabs.querySelectorAll('button')];
+  const byId=new Map(btns.map(b=>[b.dataset.id,b]));
+  ORDER.forEach(id=>{const b=byId.get(id);if(b)tabs.appendChild(b)});
+  btns.forEach(b=>{if(ORDER.indexOf(b.dataset.id)<0)tabs.appendChild(b)});
+  /* تسميات أقصر على الشاشات الضيقة عشان ماتتقصّش */
+  const SHORT={docs:'📚 ملفاتي',text:'📄 تحليل',tasks:'✅ مهامي'};
+  Object.keys(SHORT).forEach(id=>{const b=byId.get(id);if(b&&innerWidth<=430)b.textContent=SHORT[id]});
+  tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.id)stat('tabs',b.dataset.id)},true);
+ }
+
+ /* ---------- ٢) صف واحد + زرار «المزيد» لكل اللي مايتسعش (مكتوب بالاسم) ---------- */
+ const st=document.createElement('style');st.id='r48css';
+ st.textContent='#tabs{overflow-x:hidden}'
+  +'#tabPrev,#tabNext{display:none!important}'
+  +'#tabsMore{flex:0 0 auto;display:none;align-items:center}'
+  +'#tabsMore.on{display:flex}'
+  +'#tabsMore>button{background:transparent;color:var(--tx);border:1px solid #ffffff26;border-radius:10px;font-size:10.5px;padding:5px 6px;white-space:nowrap;cursor:pointer}'
+  +'@media(max-width:430px){#tabs button[data-id]{font-size:10.5px;padding:0 2px}}'
+  +'#tabsMore>button.act{border-color:#7aa2ff;color:#cfe0ff}'
+  +'#tabsMenu{position:absolute;top:100%;left:0;min-width:156px;max-width:calc(100vw - 8px);background:var(--card);border:1px solid #ffffff26;border-radius:12px;box-shadow:0 8px 24px #000a;padding:4px;display:none;z-index:60}'
+  +'#tabsMenu.on{display:block}'
+  +'#tabsMenu.up{top:auto;bottom:100%}'
+  +'#tabsMenu button{display:flex;align-items:center;width:100%;min-height:44px;text-align:right;background:transparent;border:0;color:var(--tx);font-size:13px;padding:8px 10px;border-radius:8px;cursor:pointer;box-sizing:border-box}'
+  +'#tabsMenu button.act{background:#7aa2ff33}'
+  +'#chips.r48{overflow-y:hidden}'
+  +'#chips.r48.fade{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}'
+  +'#chipsMore{display:none;justify-content:center;padding:2px 0 4px}'
+  +'#chipsMore.on{display:flex}'
+  +'#chipsMore button{background:var(--card);color:var(--tx);border:1px solid #ffffff22;border-radius:14px;font-size:11px;padding:4px 12px;cursor:pointer}';
+ document.head.appendChild(st);
+
+ let more=null,menu=null;
+ function build(){
+  if(!tabs||!wrap||more)return;
+  more=document.createElement('div');more.id='tabsMore';
+  const b=document.createElement('button');b.type='button';b.textContent='المزيد ⌄';
+  b.onclick=e=>{e.stopPropagation();menu.classList.toggle('on');place()};
+  more.appendChild(b);tabs.appendChild(more);
+  menu=document.createElement('div');menu.id='tabsMenu';wrap.appendChild(menu);
+  document.addEventListener('click',()=>{if(menu)menu.classList.remove('on')});
+ }
+ function place(){
+  if(!menu||!more)return;
+  const l=Math.max(4,Math.min(more.offsetLeft,wrap.clientWidth-172));
+  menu.style.left=l+'px';
+  if(!menu.classList.contains('on'))return;
+  menu.classList.remove('up');
+  const r=menu.getBoundingClientRect();
+  if(r.bottom>innerHeight-8)menu.classList.add('up');
+ }
+ function fitTabs(){
+  if(!tabs||!wrap)return;
+  build();
+  const all=[...tabs.querySelectorAll('button[data-id]')];
+  all.forEach(b=>{b.style.display=''});
+  more.classList.remove('on');
+  const avail=wrap.clientWidth-2;
+  if(avail<160){more.classList.remove('on');return}
+  const btn0=more.querySelector('button');
+  more.classList.add('on');
+  btn0.textContent='المزيد ٤';
+  const moreW=more.offsetWidth+4;
+  let acc=0,cut=-1;
+  for(let i=0;i<all.length;i++){
+   const w=all[i].offsetWidth;
+   if(acc+w>avail-moreW){cut=i;break}
+   acc+=w;
+  }
+  if(cut<0){menu.innerHTML='';more.classList.remove('on');return}
+  const hiddenTabs=all.slice(cut);
+  hiddenTabs.forEach(b=>{b.style.display='none'});
+  place();
+  const active=all.find(b=>b.classList.contains('on'));
+  const activeHidden=hiddenTabs.indexOf(active)>=0;
+  const btn=more.querySelector('button');
+  const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+  btn.textContent='المزيد '+ar(hiddenTabs.length);
+  btn.classList.toggle('act',activeHidden);
+  menu.innerHTML='';
+  hiddenTabs.forEach(b=>{
+   const m=document.createElement('button');m.type='button';m.textContent=b.textContent;
+   if(b.classList.contains('on'))m.classList.add('act');
+   m.onclick=()=>{menu.classList.remove('on');b.click();setTimeout(fitTabs,60)};
+   menu.appendChild(m);
+  });
+  more.classList.add('on');
+ }
+ if(tabs&&wrap){
+  fitTabs();setTimeout(fitTabs,300);setTimeout(fitTabs,1500);
+  window.addEventListener('resize',()=>setTimeout(fitTabs,120));
+  window.addEventListener('load',()=>setTimeout(fitTabs,200));
+ }
+
+ /* ---------- ٣) شرائح: قطع على حدود صف كامل + تلاشي + «المزيد» ---------- */
+ let expanded=false;
+ function moreChips(){
+  if(!chips)return null;
+  let d=document.getElementById('chipsMore');
+  if(!d){
+   d=document.createElement('div');d.id='chipsMore';
+   const b=document.createElement('button');b.type='button';b.textContent='المزيد ⌄';b.onclick=()=>{expanded=!expanded;fitChips()};
+   d.appendChild(b);
+   chips.parentNode.insertBefore(d,chips.nextSibling);
+  }
+  return d;
+ }
+ function fitChips(){
+  if(!chips)return;
+  const d=moreChips();
+  const bs=[...chips.querySelectorAll('button')];
+  chips.classList.add('r48');
+  if(expanded){chips.style.maxHeight='none';chips.classList.remove('fade');d.classList.add('on');d.querySelector('button').textContent='أقل ⌃';return}
+  if(bs.length<3){chips.style.maxHeight='none';chips.classList.remove('fade');d.classList.remove('on');return}
+  const top0=bs[0].offsetTop;
+  let rowH=0;
+  for(const b of bs){if(b.offsetTop>top0){rowH=b.offsetTop-top0;break}}
+  if(!rowH){chips.style.maxHeight='none';chips.classList.remove('fade');d.classList.remove('on');return}
+  const cs=getComputedStyle(chips);
+  const pad=(parseInt(cs.paddingTop)||0)+(parseInt(cs.paddingBottom)||0);
+  chips.style.maxHeight=(rowH*2+pad)+'px';
+  const hid=chips.scrollHeight>chips.clientHeight+2;
+  chips.classList.toggle('fade',hid);
+  d.classList.toggle('on',hid);
+  d.querySelector('button').textContent='المزيد ⌄ ('+bs.length+')';
+ }
+ if(chips){
+  chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)stat('chips',b.textContent.trim().slice(0,24))},true);
+  fitChips();setTimeout(fitChips,300);setTimeout(fitChips,1500);
+  window.addEventListener('resize',()=>{expanded=false;setTimeout(fitChips,120)});
+  window.addEventListener('load',()=>setTimeout(fitChips,200));
+ }
 })();
 </script>
 </body>
