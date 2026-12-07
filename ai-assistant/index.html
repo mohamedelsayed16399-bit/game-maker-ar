@@ -730,7 +730,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='34';
+const APP_VER='35';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1478,6 +1478,26 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   window.addEventListener('resize',()=>setTimeout(sync,60));
  }catch(e){}
 })();
+/* R51: شريط التابات — تلاشي على الطرفين لما فيه تاب مخفي + سحب التاب النشط لمكانه */
+(()=>{
+ try{
+  const st=document.createElement('style');
+  st.textContent='.tabs.fadeX{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%)}'
+   +'@media(max-width:600px){.tabs button{flex:0 0 auto !important}}'
+   +'@media(max-width:360px){.tabs button{font-size:10px !important;padding:8px 1px !important;min-width:0 !important;letter-spacing:-.2px}}';
+  document.head.appendChild(st);
+  const tabs=document.getElementById('tabs');if(!tabs)return;
+  const sync=()=>{try{
+    const over=tabs.scrollWidth>tabs.clientWidth+1;
+    tabs.classList.toggle('fadeX',over);
+    const on=tabs.querySelector('button.on');
+    if(on&&over&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
+  }catch(e){}};
+  sync();[150,500,1200,2500].forEach(t=>setTimeout(sync,t));
+  window.addEventListener('resize',()=>setTimeout(sync,60));
+  if(window.MutationObserver)new MutationObserver(()=>setTimeout(sync,40)).observe(tabs,{attributes:true,subtree:true,attributeFilter:['class']});
+ }catch(e){}
+})();
 </script>
 </body>
- </html>
+  </html>
