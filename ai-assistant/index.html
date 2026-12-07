@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='42';
+const APP_VER='43';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1611,10 +1611,20 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
    const cs=getComputedStyle(c);
    const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
    const borderBox=(cs.boxSizing||'')==='border-box';
-   const tops=[...new Set(bs.map(b=>b.offsetTop))].sort((a,b)=>a-b);
-   if(tops.length<3)return;
-   const cut=borderBox?(tops[2]+padBottom):(tops[2]-padTop);
-   if(Math.abs(parseFloat(c.style.maxHeight)-cut)>0.5)c.style.maxHeight=cut+'px';
+   const groups=new Map();
+   for(const b of bs){const r=b.getBoundingClientRect();const k=Math.round(r.top);
+    const g=groups.get(k);if(g){if(r.height>g.h)g.h=r.height}else groups.set(k,{h:r.height})}
+   const keys=[...groups.keys()].sort((a,b)=>a-b);
+   const cr=c.getBoundingClientRect();
+   const d=document.getElementById('chipsMore');
+   if(keys.length<3){c.style.maxHeight='none';if(d)d.classList.remove('on');return}
+   const rowH=groups.get(keys[0]).h;
+   const cut=(keys[1]-cr.top)+rowH+padBottom;
+   const val=borderBox?cut:(cut-padTop-padBottom);
+   const v=Math.max(0,Math.round(val));
+   if(Math.abs(parseFloat(c.style.maxHeight)-v)>0.5)c.style.maxHeight=v+'px';
+   const hid=c.scrollHeight>c.clientHeight+2;
+   if(d)d.classList.toggle('on',hid);
   }catch(e){}};
   fit();[150,500,1200,2200].forEach(t=>setTimeout(fit,t));
   window.addEventListener('resize',()=>setTimeout(fit,200));
