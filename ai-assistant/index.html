@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='56';
+const APP_VER='57';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1954,5 +1954,29 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  }catch(e){}
 })();
 </script>
+<script id="r69">
+/* ===== R69: سطور المعادلة (أرقام وعمليات بس) تتعرض LTR عن طريق dir/bidi-override في الـDOM. أي سطر فيه كلمة عربية يفضل RTL زي ما هو. مفيش أي علامة مخفية في النص. ===== */
+(function(){
+ window.R69=1;
+ try{
+  const EQ=/^\s*[٠-٩0-9][٠-٩0-9٫]*([ \t]*[=+×÷*/%٪][ \t]*[٠-٩0-9][٠-٩0-9٫]*)+\s*$/;
+  const AR=/[\u0621-\u064A]/;
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const isEq=l=>EQ.test(l)&&!AR.test(l);
+  const fixText=t=>{
+   const lines=String(t).split('\n');
+   if(!lines.some(isEq))return null;
+   const norm=x=>String(x).replace(/\s*([=+×÷*/])\s*/g,' $1 ').replace(/[ \t]{2,}/g,' ').trim();
+   return lines.map(l=>isEq(l)?'<span dir="ltr" style="unicode-bidi:bidi-override;display:inline-block;text-align:right">'+esc(norm(l))+'</span>':esc(l)).join('\n');
+  };
+  window.R69fix=fixText;
+  window.R69isEq=isEq;
+  const apply=el=>{ try{ if(el.getAttribute&&el.getAttribute('data-r69'))return; const h=fixText(el.textContent); if(h===null)return; el.setAttribute('data-r69','1'); el.innerHTML=h; }catch(e){} };
+  const scan=()=>{ try{ document.querySelectorAll('#msgs .m').forEach(apply); }catch(e){} };
+  const start=()=>{ try{ const box=document.getElementById('msgs'); if(!box||!window.MutationObserver)return; new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes){ if(n.nodeType!==1)continue; if(n.classList&&n.classList.contains('m'))apply(n); else if(n.querySelectorAll)n.querySelectorAll('.m').forEach(apply); } }).observe(box,{childList:true,subtree:true}); }catch(e){} };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+ }catch(e){}
+})();
+</script>
 </body>
-  </html>
+</html>
