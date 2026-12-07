@@ -132,7 +132,7 @@ function show(id){document.querySelectorAll('.pane').forEach(p=>p.classList.togg
 let lastNum;let mem=LS.get('mem',{}),usage=LS.get('usage',{}),tasks=LS.get('tasks',[]),hist=LS.get('hist',[]);tasks=tasks.filter(x=>x&&typeof x==='object');hist=hist.filter(x=>Array.isArray(x)&&x.length>=2);
 function bump(k){usage[k]=(usage[k]||0)+1;usage._h=usage._h||{};const h=new Date().getHours();usage._h[h]=(usage._h[h]||0)+1;LS.set('usage',usage)}
 function add(role,t,save=true){const d=document.createElement('div');d.className='m '+(role==='u'?'u':'b');d.textContent=t;const tm=document.createElement('small');tm.textContent=fmtT(new Date())+(role==='b'?' • اضغط للنسخ':'');d.appendChild(tm);if(role==='b')d.onclick=()=>{try{navigator.clipboard.writeText(t);tm.textContent='تم النسخ ✓'}catch(e){}};$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9;if(save){hist.push([role,t]);hist=hist.slice(-60);LS.set('hist',hist)}}
-const CHIPS=['اهلا','كام الساعة','احسب ١٢٠*٣.٥+٧','حول ٥ كيلو إلى باوند','بعد ٤٥ يوم هيبقى امتى','فكرني اشتري لبن بكرا الساعة ٥','اسمي محمد','انت عارف اسمي؟','نكتة','ايه اللي تعرفه عني؟','ابحث في مستنداتي عن الاجازة','عد تنازلي ٥ دقايق','صرفت ٥٠ على اكل','مصاريفي','ضيف عاده رياضة','قسم ٤٥٠ على ٤','وزني ٨٠ وطولي ١٧٥','قسط قرض ١٠٠٠٠٠ بفايده ١٨ لمده ٥ سنين','اختار بين شاي او قهوة','اقتراحات','ملخص يومي','سعر الدولار ٥٠','١٠٠ دولار بكام'];
+const CHIPS=['اهلا','كام الساعة','احسب ١٢٠*٣.٥+٧','حول ٥ كيلو إلى باوند','بعد ٤٥ يوم هيبقى إمتى؟','فكرني اشتري لبن بكرا الساعة ٥','اسمي محمد','انت عارف اسمي؟','نكتة','ايه اللي تعرفه عني؟','ابحث في مستنداتي عن الاجازة','عد تنازلي ٥ دقايق','صرفت ٥٠ على اكل','مصاريفي','ضيف عاده رياضة','قسم ٤٥٠ على ٤','وزني ٨٠ وطولي ١٧٥','قسط قرض ١٠٠٠٠٠ بفايده ١٨ لمده ٥ سنين','اختار بين شاي او قهوة','اقتراحات','ملخص يومي','سعر الدولار ٥٠','١٠٠ دولار بكام'];
 CHIPS.forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -354,7 +354,7 @@ function renderLife(){const mo=exp.filter(x=>new Date(x.t).getMonth()===new Date
  const H=$('#hlist');H.innerHTML='';habits.forEach((h,i)=>{const td=new Date().toDateString(),done=h.d.includes(td);const d=document.createElement('div');d.className='item'+(done?' done':'');d.innerHTML='<input type="checkbox"><span></span><button class="s">حذف</button>';d.querySelector('input').checked=done;d.querySelector('span').textContent=h.n+'  🔥'+toAr(streak(h));d.querySelector('input').onchange=e=>{if(e.target.checked){if(!h.d.includes(td))h.d.push(td)}else h.d=h.d.filter(z=>z!==td);LS.set('habits',habits);renderLife()};d.querySelector('button').onclick=()=>{habits.splice(i,1);LS.set('habits',habits);renderLife()};H.appendChild(d)});if(!habits.length)H.innerHTML='<p class="note">مفيش عادات.</p>'}
 $('#eadd').onclick=()=>{const a=parseFloat($('#ea').value);if(!a)return;exp.push({a,c:$('#ec').value.trim()||'عام',t:Date.now()});LS.set('exp',exp);$('#ea').value='';$('#ec').value='';bump('exp');renderLife()};
 $('#hadd').onclick=()=>{const v=$('#hn').value.trim();if(!v)return;habits.push({n:v,d:[]});LS.set('habits',habits);$('#hn').value='';renderLife()};
-hist.forEach(([r,t])=>add(r,t,false));if(!hist.length)add('b','نصايح سريعة: اكتب "ملخص اليوم" أو "فكرني ... بكرا الساعة ٩ الصبح" أو "عد تنازلي ٥ دقايق". اضغط 🔊 عشان أقرا الردود بصوت، و🌓 للوضع الفاتح.',false);if(!hist.length)add('b','أهلا! أنا مساعدك الذكي — شغال كله جوه متصفحك، ومفيش بيانات بتخرج من جهازك.');
+hist.forEach(([r,t])=>add(r,t,false));/* R49b: اتشالت فقاعة الترحيب وفقاعة النصايح من أول تشغيل — الكروت والشرائح بتشرح نفسها */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ===== R19: يومي (هجري + مواقيت صلاة + محوّل) ===== */
@@ -1435,4 +1435,4 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 </body>
-  </html>
+             </html>
