@@ -1055,6 +1055,23 @@ updateBanner=function(w){const r=_ub35(w);setTimeout(_updH,30);return r};
  document.head.appendChild(st);
 })();
 
+/* ===== R37: لما الشريط يظهر، المحادثة تنزل لآخر رسالة عشان مفيش نص يتحجب ===== */
+function _scrollChat(){
+ const m=document.getElementById('msgs');
+ if(!m)return;
+ const p=document.getElementById('p-chat');
+ if(p&&!p.classList.contains('on'))return;
+ m.scrollTop=m.scrollHeight;
+}
+const _ub37=updateBanner;
+updateBanner=function(w){
+ const r=_ub37(w);
+ setTimeout(_scrollChat,80);
+ setTimeout(_scrollChat,300);
+ return r;
+};
+window.addEventListener('resize',()=>{if(document.body.classList.contains('hasUpd'))setTimeout(_scrollChat,120)});
+
 </script>
 </body>
   </html>
