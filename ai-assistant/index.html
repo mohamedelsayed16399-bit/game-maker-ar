@@ -892,6 +892,33 @@ const _brain28=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
  return _brain28(raw)};
 ['شارك ده'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
+
+/* ===== R29: إصلاح بحث المستندات (BM25) + ملخص شبكة العادات ===== */
+function searchDocsFixed(q,k=3){const Q=words(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length||!docs.length)return[];
+ const all=[];docs.forEach(d=>chunks(d.text).forEach(c=>all.push({d:d.name,c:c,w:words(c)})));
+ if(!all.length)return[];
+ const N=all.length,avg=(all.reduce((a,x)=>a+x.w.length,0)/N)||1;
+ const stem=w=>{w=w.replace(/^(وال|بال|لل|ال)/,'');if(w.length>4)w=w.replace(/(ات|ان|ين|ون|ها)$/,'');if(w.length>3)w=w.replace(/[اهيو]$/,'');return w};
+ const sdf={};all.forEach(x=>{new Set(x.w.map(stem)).forEach(s=>{sdf[s]=(sdf[s]||0)+1})});
+ const qs=Q.map(stem);
+ all.forEach(x=>{const tf={};x.w.forEach(w=>{const s=stem(w);tf[s]=(tf[s]||0)+1});let sc=0;
+  qs.forEach(s=>{const f=tf[s]||0;if(!f)return;const dfw=sdf[s]||1;const idf=Math.max(0,Math.log(1+(N-dfw+.5)/(dfw+.5)));sc+=idf*(f*2.2)/(f+1.2*(.25+.75*x.w.length/avg))});
+  x.s=sc});
+ return all.filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)}
+searchDocs=function(q,k=3){
+ if(!docTag)return searchDocsFixed(q,k);
+ const sub=docs.filter(d=>(d.tags||[]).some(t=>norm(t)===norm(docTag)));
+ if(!sub.length)return[];
+ const save=docs;docs=sub;
+ try{return searchDocsFixed(q,k)}finally{docs=save}};
+const _brain29=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
+ if(/^(?:شبكه العادات|عاداتي اخر اسبوعين|عاداتي ١٤ يوم|عاداتي 14 يوم)$/.test(n)){show('life');renderLife();
+  if(!habits.length)return 'مفيش عادات متسجلة. اكتب "ضيف عادة رياضة".';
+  const w=Date.now()-14*864e5;
+  return 'عاداتك آخر ١٤ يوم:\n'+habits.map(h=>'• '+h.n+': '+toAr(h.d.filter(x=>new Date(x).getTime()>=w).length)+' يوم — سلسلة '+toAr(streak(h))).join('\n')+'\n(الشبكة ظاهرة في تبويب "حياتي".)'}
+ return _brain29(raw)};
+['شبكة العادات'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
