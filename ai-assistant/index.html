@@ -46,6 +46,9 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
 header button{background:none;border:0;color:var(--tx);font-size:18px;cursor:pointer}
 #tour{position:fixed;inset:0;background:#000b;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px}#tour .c{background:var(--card);color:var(--tx);border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;border:1px solid #6366f1}#tour h3{margin:0 0 8px}#tour p{line-height:1.7;margin:8px 0 14px;font-size:15px}#tour .d{letter-spacing:6px;opacity:.6}
 .dash{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 10px}.dash div{background:var(--card2);border-radius:12px;padding:10px;text-align:center;cursor:pointer;border:1px solid #6c8cff33}.dash b{display:block;font-size:22px;color:var(--ac)}.dash span{font-size:12px;color:var(--mut)}.dash h4{grid-column:1/-1;margin:0;font-size:14px}
+.dash b{white-space:nowrap}
+@media(min-width:768px){.dash{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:360px){.dash b{font-size:20px}}
 </style>
 </head>
 <body>
@@ -727,7 +730,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='33';
+const APP_VER='34';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1441,6 +1444,40 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  }catch(e){}};
  setTimeout(clean,250);setTimeout(clean,900);
 })();
+/* R50: الاقتراحات تطلع تحت الكروت لما كل حاجة صفر + تلاشي على طرفي صف الاقتراحات */
+(()=>{
+ try{
+  const st=document.createElement('style');
+  st.textContent='#zeroSpacer,#zeroSpacerTop{flex:0 0 0}'
+   +'#p-chat.zeroTop #msgs{flex:0 0 auto;overflow:visible}'
+   +'#p-chat.zeroTop #zeroSpacer,#p-chat.zeroTop #zeroSpacerTop{flex:1 1 0}'
+   +'#chips.fadeX{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}';
+  document.head.appendChild(st);
+  const pane=document.getElementById('p-chat');if(!pane)return;
+  const sp=document.createElement('div');sp.id='zeroSpacer';
+  const ch0=document.getElementById('chips');
+  if(ch0&&ch0.parentNode)ch0.parentNode.insertBefore(sp,ch0.nextSibling);
+  else pane.appendChild(sp);
+  const spt=document.createElement('div');spt.id='zeroSpacerTop';
+  const m0=document.getElementById('msgs');
+  if(m0&&m0.parentNode)m0.parentNode.insertBefore(spt,m0);else pane.insertBefore(spt,pane.firstChild);
+  const ZERO=['صفر','٠','0',''];
+  const sync=()=>{try{
+    const b=[...document.querySelectorAll('.dash b')].map(x=>(x.textContent||'').trim());
+    const allZero=b.length===4&&b.every(v=>ZERO.indexOf(String(v||'').trim().split(/\s+/)[0])>=0);
+    const empty=document.querySelectorAll('#msgs .m').length===0;
+    pane.classList.toggle('zeroTop',allZero&&empty);
+    const c=document.getElementById('chips');
+    if(c)c.classList.toggle('fadeX',c.scrollWidth>c.clientWidth+1);
+    const anchor=document.getElementById('chipsMore')||c;
+    if(anchor&&anchor.parentNode&&sp.previousElementSibling!==anchor)anchor.parentNode.insertBefore(sp,anchor.nextSibling);
+  }catch(e){}};
+  sync();[100,400,900,1500,2500].forEach(t=>setTimeout(sync,t));
+  const m=document.getElementById('msgs');
+  if(m&&window.MutationObserver)new MutationObserver(()=>setTimeout(sync,30)).observe(m,{childList:true,subtree:true});
+  window.addEventListener('resize',()=>setTimeout(sync,60));
+ }catch(e){}
+})();
 </script>
 </body>
-  </html>
+ </html>
