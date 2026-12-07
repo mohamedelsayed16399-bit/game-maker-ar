@@ -1221,8 +1221,9 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 <script id="r47">
-/* ===== R47: رقائق الاقتراحات بتلف بدل ما تتقص + سهم على طرف شريط التبويبات ===== */
+/* ===== R47b: رقائق الاقتراحات بتلف بدل ما تتقص + سهم على طرف شريط التبويبات (اتجاه RTL متظبط) ===== */
 (function(){
+ window.R47B=1;
  const st=document.createElement('style');st.id='r47css';
  st.textContent='#chips{flex-wrap:wrap;max-height:108px;overflow-y:auto;overflow-x:hidden}'
   +'#tabsWrap .tabnav{position:absolute;top:0;bottom:0;width:26px;display:none;align-items:center;justify-content:center;'
@@ -1234,19 +1235,25 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  const tabs=document.getElementById('tabs');
  const wrap=document.getElementById('tabsWrap');
  if(!tabs||!wrap)return;
- function mk(id,txt,dir){
+ function isRTL(){const a=(document.documentElement.getAttribute('dir')||'').toLowerCase();if(a==='rtl'||a==='ltr')return a==='rtl';return getComputedStyle(tabs).direction==='rtl'}
+ function over(){return Math.max(0,tabs.scrollWidth-tabs.clientWidth)}
+ /* p = مسافة التمرير من أول الشريط (٠ = البداية) مهما كان اتجاه الصفحة */
+ function getP(o){const sl=tabs.scrollLeft;if(!isRTL())return Math.max(0,Math.min(o,sl));return Math.max(0,Math.min(o,sl<=0?-sl:o-sl))}
+ function setP(p,o){p=Math.max(0,Math.min(o,p));if(!isRTL()){tabs.scrollLeft=p;return}
+  const sl=tabs.scrollLeft;tabs.scrollLeft=(sl<=0?-p:o-p)}
+ function mk(id,txt,side){
   const b=document.createElement('button');b.id=id;b.className='tabnav';b.type='button';b.textContent=txt;
-  b.setAttribute('aria-label',dir<0?'تبويبات تانية على الشمال':'تبويبات تانية على اليمين');
-  b.onclick=()=>{tabs.scrollLeft+=(dir<0?-140:140);setTimeout(upd,120)};
+  b.setAttribute('aria-label',side==='left'?'فيه تبويبات على الشمال':'فيه تبويبات على اليمين');
+  b.onclick=()=>{const o=over();const step=(side==='left')?(isRTL()?140:-140):(isRTL()?-140:140);setP(getP(o)+step,o);setTimeout(upd,140)};
   wrap.appendChild(b);return b;
  }
- const prev=mk('tabPrev','‹',-1), next=mk('tabNext','›',1);
+ const prev=mk('tabPrev','‹','left'), next=mk('tabNext','›','right');
  function upd(){
-  const over=tabs.scrollWidth-tabs.clientWidth;
-  const sl=tabs.scrollLeft;
-  const atStart=Math.abs(sl)<=2, atEnd=Math.abs(sl)>=over-2;
-  prev.classList.toggle('on',over>8&&!atStart);
-  next.classList.toggle('on',over>8&&!atEnd);
+  const o=over();
+  if(o<=8){prev.classList.remove('on');next.classList.remove('on');return}
+  const p=getP(o), atStart=p<=2, atEnd=p>=o-2;
+  prev.classList.toggle('on',isRTL()?!atEnd:!atStart);
+  next.classList.toggle('on',isRTL()?!atStart:!atEnd);
  }
  tabs.addEventListener('scroll',upd,{passive:true});
  window.addEventListener('resize',()=>setTimeout(upd,80));
