@@ -991,6 +991,22 @@ renderDash=function(){
 };
 _fixChips();
 if(window.MutationObserver){try{new MutationObserver(_fixChips).observe(document.getElementById('chips'),{childList:true})}catch(e){}}
+/* ===== R33: شريط التحديث ميغطيش شرائح المحادثة ===== */
+(function(){
+ const st=document.createElement('style');st.id='updchips33';
+ st.textContent='body.hasUpd #updBanner{bottom:calc(64px + var(--chips-h,0px)) !important}';
+ document.head.appendChild(st);
+ function chipH(){
+  const c=document.getElementById('chips');
+  const h=c?Math.round(c.getBoundingClientRect().height):0;
+  document.documentElement.style.setProperty('--chips-h',(h>0?h+2:0)+'px');
+ }
+ chipH();
+ window.addEventListener('resize',chipH);
+ const _show33=show;
+ show=function(n){const r=_show33(n);setTimeout(chipH,0);return r};
+})();
+
 </script>
 </body>
-             </html>
+  </html>
