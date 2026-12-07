@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='39';
+const APP_VER='40';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1538,5 +1538,36 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  }catch(e){}
 })();
 </script>
+<script>
+/* ===== R54: شرائح مقروءة — مفيش تلاشي رأسي على صفوف ملتفة + «المزيد» شغال على أي عرض ===== */
+(function(){
+ window.R54=1;
+ try{
+  const st=document.createElement('style');st.id='r54css';
+  /* القناع الرأسي كان لسطر واحد بيسكرول أفقي؛ الشرائح بتلتف لسطرين، فالقناع بيغطي زراير حقيقية => يتشال خالص */
+  st.textContent='#chips.r48.fade{-webkit-mask-image:none !important;mask-image:none !important}'
+   +'#chips.r48.fade{-webkit-mask:none !important;mask:none !important}'
+   +'#chipsMore button{font-variant-numeric:normal;letter-spacing:0}';
+  document.head.appendChild(st);
+  const chips=document.getElementById('chips');
+  if(!chips)return;
+  const noFade=()=>{try{if(chips.classList.contains('fade'))chips.classList.remove('fade')}catch(e){}};
+  const tidy=()=>{try{
+   const d=document.getElementById('chipsMore');if(!d)return;
+   const b=d.querySelector('button');if(!b)return;
+   const t=(b.textContent||'').replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
+   if(t&&t!==b.textContent)b.textContent=t;
+  }catch(e){}};
+  window.R54tidy=tidy;window.R54noFade=noFade;
+  const run=()=>{noFade();tidy()};
+  run();[200,600,1200,2000].forEach(t=>setTimeout(run,t));
+  window.addEventListener('resize',()=>setTimeout(run,150));
+  window.addEventListener('load',()=>setTimeout(run,250));
+  const d0=document.getElementById('chipsMore');
+  if(d0){try{new MutationObserver(()=>{noFade();tidy()}).observe(d0,{childList:true,subtree:true,characterData:true})}catch(e){}}
+  try{new MutationObserver(()=>{noFade()}).observe(chips,{attributes:true,attributeFilter:['class']})}catch(e){}
+ }catch(e){}
+})();
+</script>
 </body>
-       </html>
+  </html>
