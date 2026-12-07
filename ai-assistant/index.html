@@ -1223,14 +1223,18 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 <script id="r47">
 /* ===== R47b: رقائق الاقتراحات بتلف بدل ما تتقص + سهم على طرف شريط التبويبات (اتجاه RTL متظبط) ===== */
 (function(){
- window.R47B=1;
+ window.R47B=1;window.R47C=1;
  const st=document.createElement('style');st.id='r47css';
  st.textContent='#chips{flex-wrap:wrap;max-height:108px;overflow-y:auto;overflow-x:hidden}'
   +'#tabsWrap .tabnav{position:absolute;top:0;bottom:0;width:26px;display:none;align-items:center;justify-content:center;'
   +'background:var(--card);border:0;color:var(--tx);font-size:18px;line-height:1;padding:0;cursor:pointer;z-index:9}'
   +'#tabsWrap .tabnav.on{display:flex}'
   +'#tabPrev{left:0;box-shadow:6px 0 8px -6px #000c}'
-  +'#tabNext{right:0;box-shadow:-6px 0 8px -6px #000c}';
+  +'#tabNext{right:0;box-shadow:-6px 0 8px -6px #000c}'
+  +'#tabs{scrollbar-width:none;-ms-overflow-style:none}#tabs::-webkit-scrollbar{height:0;display:none}'
+  +'#chips{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}'
+  +'#chips::-webkit-scrollbar{width:4px;height:0}#chips::-webkit-scrollbar-thumb{background:#ffffff40;border-radius:4px}'
+  +'#chips::-webkit-scrollbar-track{background:transparent}';
  document.head.appendChild(st);
  const tabs=document.getElementById('tabs');
  const wrap=document.getElementById('tabsWrap');
