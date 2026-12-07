@@ -680,6 +680,55 @@ const _brain23=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 ['نسخة احتياطية','حجم بياناتي'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 (function(){const l=lastBackup();if(l&&l.days<14)return;const today=new Date().toISOString().slice(0,10);if(LS.get('bkNudge','')===today)return;LS.set('bkNudge',today);setTimeout(()=>{try{if(typeof say==='function')say('💾 '+backupNote())}catch(e){}},1200)})();
 
+
+/* ===== R24: بحث شامل بأمر قصير + تقرير أسبوعي موسّع بزر نسخ ===== */
+function searchAll(q){const k=norm(String(q||'')).trim();if(k.length<2)return{items:[],counts:{}};const items=[];
+ const add=(src,icon,txt)=>{if(txt)items.push({src:src,icon:icon,txt:String(txt).replace(/\s+/g,' ').slice(0,180)})};
+ tasks.filter(x=>norm(x.t).includes(k)).slice(0,8).forEach(x=>add('مهام','✅',x.t+(x.done?' (خلصت)':'')));
+ exp.filter(x=>norm(x.c).includes(k)||norm(x.n||'').includes(k)).slice(-5).forEach(x=>add('مصاريف','💰',toAr(x.a)+' جنيه على '+x.c+' — '+toAr(new Date(x.t).getDate())+'/'+toAr(new Date(x.t).getMonth()+1)));
+ habits.filter(h=>norm(h.n).includes(k)).forEach(h=>add('عادات','🔁',h.n+' — سلسلة '+toAr(streak(h))+' يوم'));
+ Object.entries(mem).filter(([a,b])=>norm(a+' '+b).includes(k)).forEach(([a,b])=>add('ذاكرة','🧠',a+' = '+b));
+ (LS.get('notes','')||'').split(/\n/).filter(x=>x.trim()&&norm(x).includes(k)).slice(0,5).forEach(x=>add('ملاحظات','📝',x.trim()));
+ try{docs.forEach(d=>{const i=norm(d.text).indexOf(k);if(i>=0)add('مستندات','📄',d.name+': …'+d.text.slice(Math.max(0,i-25),i+55)+(d.tags&&d.tags.length?' [#'+d.tags.join(' #')+']':''))})}catch(e){}
+ const counts={};items.forEach(x=>counts[x.src]=(counts[x.src]||0)+1);
+ return{items:items,counts:counts}}
+function searchReply(q){const r=searchAll(q);if(!r.items.length)return 'مفيش حاجة فيها "'+q+'" في بياناتك (مهام، مصاريف، عادات، ذاكرة، ملاحظات، مستندات).';
+ const srcs=Object.keys(r.counts);const head='لقيت '+toAr(r.items.length)+' نتيجة عن "'+q+'": '+srcs.map(s=>s+' ('+toAr(r.counts[s])+')').join('، ');
+ const body=r.items.slice(0,14).map(x=>x.icon+' '+x.src+': '+x.txt).join('\n');
+ return head+'\n'+body+(r.items.length>14?'\n…وفيه '+toAr(r.items.length-14)+' كمان. ضيّق البحث بكلمة أدق.':'')}
+function weekReport(){const w=Date.now()-7*864e5;const from=new Date(w);const to=new Date();
+ const E=exp.filter(x=>x.t>=w),tot=E.reduce((a,b)=>a+b.a,0);
+ const byc={};E.forEach(x=>byc[x.c]=(byc[x.c]||0)+x.a);const top=Object.entries(byc).sort((a,b)=>b[1]-a[1])[0];
+ const done=tasks.filter(x=>x.done).length,open=tasks.filter(x=>!x.done).length,late=tasks.filter(x=>!x.done&&x.w&&x.w<Date.now()).length;
+ const hd=habits.map(h=>[h.n,h.d.filter(x=>new Date(x).getTime()>=w).length]);
+ let srs={total:0,due:0};try{srs=srsStats()}catch(e){}
+ let bd='';try{const b=catBudgets(),k=Object.keys(b);if(k.length)bd=k.map(c=>{const s=catSpent(c),lim=b[c];return '• '+c+': '+toAr(+s.toFixed(0))+' / '+toAr(lim)+(s>lim?' ⚠️ عدّيت':(s>=lim*.8?' — قربت':''))}).join('\n')}catch(e){}
+ const tags=[...new Set(docs.flatMap(d=>d.tags||[]))];
+ const L=['📊 تقرير آخر ٧ أيام ('+toAr(from.getDate())+'/'+toAr(from.getMonth()+1)+' → '+toAr(to.getDate())+'/'+toAr(to.getMonth()+1)+')','',
+ '💰 المصاريف: '+toAr(+tot.toFixed(0))+' جنيه في '+toAr(E.length)+' عملية'+(top?' — أكبر بند: '+top[0]+' ('+toAr(+top[1].toFixed(0))+')':''),
+ '✅ المهام: '+toAr(done)+' منجزة، '+toAr(open)+' لسه مفتوحة'+(late?'، منها '+toAr(late)+' متأخرة ⚠️':''),
+ '🔁 العادات: '+(hd.length?hd.map(([a,b])=>a+' '+toAr(b)+'/٧').join('، '):'مفيش عادات متسجلة'),
+ '🎓 المذاكرة: '+toAr(srs.total)+' كارت، '+toAr(srs.due)+' مستحق للمراجعة',
+ '📚 المستندات: '+toAr(docs.length)+(tags.length?' — وسوم: '+tags.map(t=>'#'+t).join(' '):'')];
+ if(bd)L.push('','🎯 الميزانيات:\n'+bd);
+ L.push('','(كل ده من بياناتك المحفوظة عندك، مفيش سيرفر.)');
+ return L.join('\n')}
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);return true}}catch(e){}
+ try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return true}catch(e){return false}}
+function renderWeekBlock(){const page=document.querySelector('#p-life .page');if(!page)return;const old=$('#weekRep');if(old)old.remove();
+ const d=document.createElement('div');d.id='weekRep';d.innerHTML='<h3>📊 تقرير الأسبوع</h3><div class="out" id="weekTxt" style="white-space:pre-wrap"></div><div class="chips" style="padding:6px 0"><button class="s" id="weekCopy">📋 انسخ التقرير</button><button class="s" id="weekNew">🔄 تحديث</button></div>';
+ page.appendChild(d);
+ const txt=weekReport();$('#weekTxt').textContent=txt;
+ $('#weekCopy').onclick=()=>{const ok=copyText(txt);$('#weekCopy').textContent=ok?'✅ اتنسخ':'⚠️ معرفتش أنسخ، حدد النص بيدك';setTimeout(()=>{$('#weekCopy').textContent='📋 انسخ التقرير'},1800)};
+ $('#weekNew').onclick=()=>renderWeekBlock()}
+const _renderLife24=renderLife;renderLife=function(){_renderLife24();renderWeekBlock()};
+const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();let m;
+ if(m=n.match(/^(?:دور|ابحث|لاقي|فتش)\s+(?:علي|على|عن)\s+(.+)$/))return searchReply(m[1].trim());
+ if(m=n.match(/^بحث شامل\s+(.+)$/))return searchReply(m[1].trim());
+ if(/^(?:مراجعه|تقرير)\s*(?:ال)?اسبوع(?:ي| ده| هذا)?$|^تقرير الاسبوع$/.test(n)){show('life');renderLife();return weekReport()+'\n\n(التقرير ظاهر كمان في تبويب "حياتي" وفيه زر نسخ.)'}
+ return _brain24(raw)};
+['تقرير الأسبوع','دور على ميزانية'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
