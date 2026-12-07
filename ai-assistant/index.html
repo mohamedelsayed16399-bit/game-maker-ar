@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='36';
+const APP_VER='37';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1497,6 +1497,40 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   if(window.MutationObserver)new MutationObserver(()=>setTimeout(sync,40)).observe(tabs,{attributes:true,subtree:true,attributeFilter:['class']});
  }catch(e){}
 })();
+/* R52: شريط التحديث — مساحة محجوزة فوق الكومبوزر + اختفاء بعد ٥ ثواني + تحديث صامت لو مش بيكتب */
+(()=>{
+ try{
+  const typing=()=>{const i=document.getElementById('inp');return !!(i&&(document.activeElement===i||(i.value||'').trim()!==''))};
+  const reserve=()=>{try{
+    const b=document.getElementById('updBanner');
+    const h=b?Math.round(b.getBoundingClientRect().height):0;
+    document.documentElement.style.setProperty('--upd-h',h+'px');
+    document.body.classList.toggle('hasUpd',!!b);
+    if(typeof _updH==='function')_updH();
+  }catch(e){}};
+  const hide=()=>{try{
+    const b=document.getElementById('updBanner');if(b)b.remove();
+    document.body.classList.remove('hasUpd');
+    document.documentElement.style.setProperty('--upd-h','0px');
+  }catch(e){}};
+  const _ub52=updateBanner;
+  updateBanner=function(w){
+    if(!typing()){
+      try{if(w&&w.postMessage)w.postMessage('SKIP_WAITING')}catch(e){}
+      setTimeout(()=>{try{location.reload()}catch(e){}},900);
+      return document.getElementById('updBanner');
+    }
+    const b=_ub52(w);
+    reserve();setTimeout(reserve,60);setTimeout(reserve,350);
+    try{if(window.__updT)clearTimeout(window.__updT)}catch(e){}
+    window.__updT=setTimeout(()=>{if(document.getElementById('updBanner'))hide()},5000);
+    return b;
+  };
+  window.addEventListener('resize',()=>setTimeout(reserve,80));
+  const b0=document.getElementById('updBanner');
+  if(b0){reserve();setTimeout(()=>{if(document.getElementById('updBanner'))hide()},5000)}
+ }catch(e){}
+})();
 </script>
 </body>
-                                                </html>
+  </html>
