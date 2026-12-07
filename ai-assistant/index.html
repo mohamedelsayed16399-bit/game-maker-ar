@@ -729,6 +729,41 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
  return _brain24(raw)};
 ['تقرير الأسبوع','دور على ميزانية'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
+
+/* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
+const APP_VER='25';
+function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
+ const b=document.createElement('div');b.id='updBanner';
+ b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
+ const s=document.createElement('span');s.className='note';s.style.flex='1';s.textContent='فيه نسخة جديدة من التطبيق. حدّث عشان تشوف آخر التحسينات.';
+ const go=document.createElement('button');go.className='p';go.id='updGo';go.textContent='حدّث دلوقتي';
+ const later=document.createElement('button');later.className='s';later.id='updLater';later.textContent='بعدين';
+ go.onclick=()=>{go.textContent='بحدّث…';try{if(worker&&worker.postMessage)worker.postMessage('SKIP_WAITING')}catch(e){}setTimeout(()=>{try{location.reload()}catch(e){}},700)};
+ later.onclick=()=>{try{b.remove()}catch(e){}};
+ b.appendChild(s);b.appendChild(go);b.appendChild(later);document.body.appendChild(b);return b}
+function swSetup(){if(!('serviceWorker' in navigator)||!String(location.protocol).startsWith('http'))return null;
+ let reg=null;
+ try{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;
+  if(r.waiting&&navigator.serviceWorker.controller)updateBanner(r.waiting);
+  try{r.addEventListener('updatefound',()=>{const nw=r.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)updateBanner(nw)})})}catch(e){}
+  const chk=()=>{try{r.update()}catch(e){}};
+  setInterval(chk,1800000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+ }).catch(()=>{})}catch(e){}
+ return reg}
+function verInfo(){const l=lastBackup();return 'النسخة '+toAr(APP_VER)+' — '+(l?'آخر نسخة احتياطية: '+l.when:'معملتش نسخة احتياطية لسه')}
+function versionBlock(){const page=document.querySelector('#p-me .page');if(!page)return;const old=$('#verBox');if(old)old.remove();
+ const d=document.createElement('p');d.id='verBox';d.className='note';d.textContent='🏷️ '+verInfo()+' — لو فيه تحديث متاح هيظهرلك شريط تحت.';
+ const lim=page.querySelector('#learn');if(lim&&lim.parentNode)lim.parentNode.insertBefore(d,lim);else page.insertBefore(d,page.firstChild)}
+const _renderMe25=renderMe;renderMe=function(){_renderMe25();versionBlock()};
+const _brain25=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
+ if(/^(?:النسخه|اصدار التطبيق|نسخه التطبيق|version)$/.test(n))return verInfo();
+ if(/^(?:فيه تحديث|حدث التطبيق|حدث نفسك|تحديث التطبيق)$/.test(n)){
+  try{const ctrl=navigator.serviceWorker&&navigator.serviceWorker.controller;return ctrl?'دورت على تحديث. لو فيه نسخة جديدة هتلاقي شريط «فيه نسخة جديدة» تحت — اضغط «حدّث دلوقتي».':'التحديث التلقائي بيشتغل بس لما تفتح التطبيق من اللينك أو وهو مثبت على الشاشة (مش من ملف محلي).'}catch(e){return 'التحديث مش متاح في الوضع ده.'}}
+ return _brain25(raw)};
+swSetup();
+['النسخة'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
