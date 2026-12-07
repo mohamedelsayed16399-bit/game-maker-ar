@@ -138,7 +138,7 @@ const days=['الأحد','الاثنين','الثلاثاء','الأربعاء',
 const months=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const fmtD=d=>`${days[d.getDay()]} ${toAr(d.getDate())} ${months[d.getMonth()]} ${toAr(d.getFullYear())}`;
 const fmtT=d=>toAr(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
-const jokes=['مبرمج دخل السوبرماركت، مراته قالتله هات لبن وإن لقيت بيض هات ١٠. رجع بـ١٠ لبن.','ليه الكمبيوتر بيبرد؟ عشان عنده Windows مفتوحة.','واحد سأل صاحبه: بتعمل إيه في الحياة؟ قاله: بستنى الويكند.'];
+const jokes=['مبرمج دخل السوبرماركت، مراته قالتله هات لبن وإن لقيت بيض هات ١٠. رجع بـ١٠ لبن.','ليه الكمبيوتر بيبرد؟ عشان عنده نوافذ كتير مفتوحة.','واحد سأل صاحبه: بتعمل إيه في الحياة؟ قاله: بستنى الويكند.'];
 const UNITS={كيلومتر:['len',1000],كم:['len',1000],متر:['len',1],سم:['len',.01],ميل:['len',1609.344],قدم:['len',.3048],بوصه:['len',.0254],انش:['len',.0254],كيلو:['mass',1],كجم:['mass',1],جرام:['mass',.001],جم:['mass',.001],باوند:['mass',.45359237],رطل:['mass',.45359237],طن:['mass',1000],لتر:['vol',1],مل:['vol',.001],جالون:['vol',3.78541]};
 function safeCalc(e){e=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**').replace(/,/g,'');if(!/^[\d+\-*/().\s]+$/.test(e))return null;try{const v=Function('"use strict";return ('+e+')')();return typeof v==='number'&&isFinite(v)?v:null}catch(x){return null}}
 function parseWhen(t){const n=norm(t);const d=new Date();let hit=false,m;
@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='28';
+const APP_VER='29';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -778,7 +778,7 @@ function chkInstall(){let stand=false;try{stand=(window.matchMedia&&window.match
 function chkSW(){return new Promise(res=>{let ctrl=false;try{ctrl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)}catch(e){}
  if(typeof caches==='undefined'||!caches.keys)return res({ok:false,txt:'الكاش مش متاح في الوضع ده'});
  caches.keys().then(ks=>{const cur=ks.filter(k=>/^ai-assistant-v/.test(k)).sort().pop()||'';const has=!!cur;const v=has?cur.replace('ai-assistant-v',''):'';
-  res({ok:ctrl&&has,txt:(ctrl?'الكاش شغال':'الكاش مش مسجل')+(has?' · نسخة '+toAr(v)+' محفوظة':' · مفيش نسخة محفوظة')})}).catch(()=>res({ok:false,txt:'مش قادر أقرأ الكاش'}))})}
+  res({ok:ctrl&&has,txt:(ctrl&&has?'الكاش شغال · محفوظ للعمل أوفلاين':'الكاش مش متسجل · افتح التطبيق تاني')})}).catch(()=>res({ok:false,txt:'مش قادر أقرأ الكاش'}))})}
 function chkBackup(){const l=lastBackup();if(!l)return{ok:false,txt:'معملتش نسخة احتياطية ولا مرة'};
  return{ok:l.days<14,txt:'آخر نسخة من '+toAr(l.days)+' يوم ('+l.when+')'}}
 function rowHtml(id,label){return '<div class="item" id="chk-'+id+'"><span><b>'+label+'</b> <span class="note" id="chk-'+id+'-t">بيفحص…</span></span></div>'}
@@ -792,8 +792,8 @@ function tryMic(){const S=window.SpeechRecognition||window.webkitSpeechRecogniti
  try{const r=new S();r.lang='ar-EG';r.onresult=e=>{const t=e.results[0][0].transcript;setRow('mic',true,'سمعت: '+t);$('#chk-mic-t').textContent='✅ سمعت: '+t};r.onerror=e=>setRow('mic',false,'معرفتش أسمع ('+(e.error||'خطأ')+') — اتأكد إن المايك مسموح');r.start()}catch(e){setRow('mic',false,'المتصفح رفض تشغيل المايك')}}
 function renderCheck(){const page=document.querySelector('#p-me .page');if(!page)return;const old=$('#selfcheck');if(old)old.remove();
  const d=document.createElement('div');d.id='selfcheck';
- d.innerHTML='<h3>🧪 لوحة فحص سريع</h3><p class="note">الحاجات اللي المتصفح بيمنعني أختبرها لوحدي: جرّبها هنا بنفسك.</p>'
- +rowHtml('notif','الإشعارات')+rowHtml('mic','المايك')+rowHtml('inst','تثبيت التطبيق')+rowHtml('sw','الكاش والتحديث')+rowHtml('bk','النسخة الاحتياطية');
+ d.innerHTML='<h3>🧪 افحص إعداداتك</h3><p class="note">حاجات المتصفح لازم تجربها بنفسك عشان تعرف إنها شغالة عندك.</p>'
+ +rowHtml('notif','الإشعارات')+rowHtml('mic','المايك')+rowHtml('inst','تثبيت التطبيق')+rowHtml('sw','التحديث والكاش')+rowHtml('bk','النسخة الاحتياطية');
  const anchor=[...page.querySelectorAll('h3')].find(x=>x.textContent.includes('الإعدادات'));
  if(anchor)anchor.parentNode.insertBefore(d,anchor);else page.appendChild(d);
  let r=chkNotify();setRow('notif',r.ok,r.txt);addBtn('notif','جرّب',tryNotify);
@@ -805,7 +805,7 @@ const _renderMe26=renderMe;renderMe=function(){_renderMe26();renderCheck()};
 const _brain26=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
  if(/^(?:لوحه الفحص|فحص سريع|اختبر التطبيق|افحص التطبيق|فحص التطبيق)$/.test(n)){show('me');renderMe();
   const a=chkNotify(),b=chkMic(),c=chkInstall(),e=chkBackup();
-  return 'نتايج الفحص السريع:\n'+(a.ok?'✅':'⚠️')+' الإشعارات: '+a.txt+'\n'+(b.ok?'✅':'⚠️')+' المايك: '+b.txt+'\n'+(c.ok?'✅':'⚠️')+' التثبيت: '+c.txt+'\n'+(e.ok?'✅':'⚠️')+' النسخة الاحتياطية: '+e.txt+'\n\n(لوحة الفحص ظاهرة في تبويب "أنا" وفيها أزرار تجربة.)'}
+  return 'نتايج الفحص:\n'+(a.ok?'✅':'⚠️')+' الإشعارات: '+a.txt+'\n'+(b.ok?'✅':'⚠️')+' المايك: '+b.txt+'\n'+(c.ok?'✅':'⚠️')+' التثبيت: '+c.txt+'\n'+(e.ok?'✅':'⚠️')+' النسخة الاحتياطية: '+e.txt+'\n\n(بانل «افحص إعداداتك» ظاهر في تبويب "أنا" وفيه أزرار تجربة.)'}
  return _brain26(raw)};
 ['لوحة الفحص'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
@@ -1123,17 +1123,8 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  }
  window.chkDigits=chkDigits;
 
- const _rc40=renderCheck;
- renderCheck=function(){
-  _rc40();
-  const d=document.getElementById('selfcheck');if(!d)return;
-  if(!document.getElementById('chk-digits')){
-   const row=document.createElement('div');row.className='item';row.id='chk-digits';
-   row.innerHTML='<span><b>الأرقام</b> <span class="note" id="chk-digits-t">بيفحص…</span></span>';
-   d.appendChild(row);
-  }
-  try{const r=chkDigits();setRow('digits',r.ok,r.txt)}catch(e){}
- };
+ /* R46: صف «الأرقام» اتشال من الواجهة (كلام QA داخلي) — الدالة فضلت متاحة للهارنسات */
+ window.chkDigits=chkDigits;
 })();
 
 /* ===== R42: مؤشر إن شريط التبويبات بيتسكرول + أزرار اللمس ٤٤ بكسل ===== */
@@ -1230,4 +1221,4 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 </body>
-  </html>
+             </html>
