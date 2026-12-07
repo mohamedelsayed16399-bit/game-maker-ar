@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='29';
+const APP_VER='30';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1220,5 +1220,40 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  setSpk();
 })();
 </script>
+<script id="r47">
+/* ===== R47: رقائق الاقتراحات بتلف بدل ما تتقص + سهم على طرف شريط التبويبات ===== */
+(function(){
+ const st=document.createElement('style');st.id='r47css';
+ st.textContent='#chips{flex-wrap:wrap;max-height:108px;overflow-y:auto;overflow-x:hidden}'
+  +'#tabsWrap .tabnav{position:absolute;top:0;bottom:0;width:26px;display:none;align-items:center;justify-content:center;'
+  +'background:var(--card);border:0;color:var(--tx);font-size:18px;line-height:1;padding:0;cursor:pointer;z-index:9}'
+  +'#tabsWrap .tabnav.on{display:flex}'
+  +'#tabPrev{left:0;box-shadow:6px 0 8px -6px #000c}'
+  +'#tabNext{right:0;box-shadow:-6px 0 8px -6px #000c}';
+ document.head.appendChild(st);
+ const tabs=document.getElementById('tabs');
+ const wrap=document.getElementById('tabsWrap');
+ if(!tabs||!wrap)return;
+ function mk(id,txt,dir){
+  const b=document.createElement('button');b.id=id;b.className='tabnav';b.type='button';b.textContent=txt;
+  b.setAttribute('aria-label',dir<0?'تبويبات تانية على الشمال':'تبويبات تانية على اليمين');
+  b.onclick=()=>{tabs.scrollLeft+=(dir<0?-140:140);setTimeout(upd,120)};
+  wrap.appendChild(b);return b;
+ }
+ const prev=mk('tabPrev','‹',-1), next=mk('tabNext','›',1);
+ function upd(){
+  const over=tabs.scrollWidth-tabs.clientWidth;
+  const sl=tabs.scrollLeft;
+  const atStart=Math.abs(sl)<=2, atEnd=Math.abs(sl)>=over-2;
+  prev.classList.toggle('on',over>8&&!atStart);
+  next.classList.toggle('on',over>8&&!atEnd);
+ }
+ tabs.addEventListener('scroll',upd,{passive:true});
+ window.addEventListener('resize',()=>setTimeout(upd,80));
+ upd();setTimeout(upd,400);setTimeout(upd,1200);
+ const _show47=show;
+ show=function(n){const r=_show47(n);setTimeout(upd,140);return r};
+})();
+</script>
 </body>
-             </html>
+  </html>
