@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='46';
+const APP_VER='47';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1713,6 +1713,57 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   const sync=()=>{try{chip.classList.toggle('on',navigator.onLine===false)}catch(e){}};
   window.addEventListener('online',sync);window.addEventListener('offline',sync);
   sync();setTimeout(sync,600);setTimeout(sync,2000);
+ }catch(e){}
+})();
+</script>
+<script>
+/* ===== R60: صف الأمثلة تحت الفقاعة (مش جوه شريط انسخ/شارك) + ميزانية ظاهرة في «حياتي» ===== */
+(function(){
+ window.R60=1;
+ try{
+  const EX=[['احسب ٤٥٠ + ٢٧٠','احسب ٤٥٠ + ٢٧٠'],['حوّل ٥ كيلو إلى باوند','حوّل ٥ كيلو إلى باوند'],['ذكرني بعد ٢٠ دقيقة أشرب مية','ذكرني بعد ٢٠ دقيقة أشرب مية']];
+  const mkRow=()=>{
+   const row=document.createElement('div');row.className='rowbtns r59ex';
+   for(const pair of EX){
+    const b=document.createElement('button');b.type='button';b.className='s';b.textContent=pair[0];
+    b.onclick=()=>{const i=document.getElementById('inp');if(i){i.value=pair[1];go()}};
+    row.appendChild(b);
+   }
+   return row;
+  };
+  const _add=window.add;
+  if(typeof _add==='function'){
+   window.add=function(role,t,save){
+    const r=_add.apply(this,arguments);
+    try{
+     if(role==='b'&&/^مش فاهم ده/.test(String(t||''))){
+      const box=document.getElementById('msgs');
+      if(!box)return r;
+      box.querySelectorAll('.r59ex').forEach(x=>x.remove());
+      const ms=[...box.querySelectorAll('.m')];
+      const last=ms[ms.length-1];
+      if(last)last.insertAdjacentElement('afterend',mkRow());
+      box.scrollTop=1e9;
+     }
+    }catch(e){}
+    return r;
+   };
+  }
+  // ميزانية الشهر ظاهرة في «حياتي» (كانت محفوظة وبتتطبق في الردود بس مفيش مكان بيوريها)
+  const pane=document.getElementById('p-life');
+  if(pane){
+   let el=document.getElementById('bud60');
+   if(!el){
+    el=document.createElement('p');el.id='bud60';el.className='note';
+    const host=pane.querySelector('.page')||pane;
+    host.insertBefore(el,host.firstChild);
+   }
+   const paint=()=>{try{el.textContent='💵 '+budgetLine().replace(/\n/g,' • ')}catch(e){el.textContent=''}};
+   paint();setTimeout(paint,400);
+   const btn=document.getElementById('eadd');if(btn)btn.addEventListener('click',()=>setTimeout(paint,60));
+   const tabsEl=document.getElementById('tabs');
+   if(tabsEl)tabsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.id==='life')setTimeout(paint,60)});
+  }
  }catch(e){}
 })();
 </script>
