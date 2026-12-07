@@ -1055,23 +1055,22 @@ updateBanner=function(w){const r=_ub35(w);setTimeout(_updH,30);return r};
  document.head.appendChild(st);
 })();
 
-/* ===== R37: لما الشريط يظهر، المحادثة تنزل لآخر رسالة عشان مفيش نص يتحجب ===== */
-function _scrollChat(){
+/* ===== R39: مفيش تمرير تلقائي لآخر رسالة إلا لو المستخدم واقف تحت ===== */
+function _nearBottom(){
  const m=document.getElementById('msgs');
- if(!m)return;
- const p=document.getElementById('p-chat');
- if(p&&!p.classList.contains('on'))return;
- m.scrollTop=m.scrollHeight;
+ if(!m)return false;
+ return (m.scrollHeight-m.scrollTop-m.clientHeight)<24;
 }
-const _ub37=updateBanner;
+const _ub39=updateBanner;
 updateBanner=function(w){
- const r=_ub37(w);
- setTimeout(_scrollChat,80);
- setTimeout(_scrollChat,300);
+ const stick=_nearBottom();
+ const r=_ub39(w);
+ if(stick){
+  setTimeout(()=>{const m=document.getElementById('msgs');if(m)m.scrollTop=m.scrollHeight},90);
+  setTimeout(()=>{const m=document.getElementById('msgs');if(m)m.scrollTop=m.scrollHeight},320);
+ }
  return r;
 };
-window.addEventListener('resize',()=>{if(document.body.classList.contains('hasUpd'))setTimeout(_scrollChat,120)});
-
 /* ===== R38: شريط التحديث يبقى مضغوط على الشاشات الضيقة ===== */
 function _compactBanner(){
  const b=document.getElementById('updBanner');if(!b)return;
