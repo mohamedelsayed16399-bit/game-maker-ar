@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='53';
+const APP_VER='54';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1887,6 +1887,44 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
     return out;
    };
   }
+ }catch(e){}
+})();
+</script>
+<script id="r66">
+/* ===== R66: تنسيق موحّد للأرقام: نظام واحد في السطر + خانتين عشريتين + شيل ٫٠٠ ===== */
+(function(){
+ window.R66=1;
+ try{
+  const D="٠١٢٣٤٥٦٧٨٩";
+  const toArS=x=>String(x).replace(/[0-9]/g,d=>D[+d]);
+  const toLatS=x=>String(x).replace(/[٠-٩]/g,d=>String(D.indexOf(d)));
+  const fix=s=>{
+   let t=String(s);
+   // ١) سطر فيه «=»: وحّد الأرقام عربي على الطرفين
+   t=t.replace(/^([^\n=]*[0-9][^\n=]*)=(.*)$/gm,(m,l,r)=>{
+    try{
+     if(/[٠-٩]/.test(r)&&/[0-9]/.test(l)){
+      const L=l.replace(/([0-9])\.([0-9])/g,'$1٫$2').trim();
+      return toArS(L)+' ='+r.replace(/\s+$/,'');
+     }
+    }catch(e){}
+    return m;
+   });
+   // ٢) كسور أكتر من خانتين → خانتين
+   t=t.replace(/([٠-٩]+)٫([٠-٩]{3,})/g,(m,a,b)=>{
+    const v=parseFloat(toLatS(a)+'.'+toLatS(b));
+    if(!isFinite(v))return m;
+    return toArS(v.toFixed(2)).replace('.','٫');
+   });
+   // ٣) شيل ٫٠٠ الزايدة
+   t=t.replace(/([٠-٩]+)٫٠٠(?![٠-٩])/g,'$1');
+   return t;
+  };
+  const _b=window.brain;
+  if(typeof _b==='function'){
+   window.brain=function(raw){const r=_b.apply(this,arguments);try{return fix(r)}catch(e){return r}};
+  }
+  window.R66fix=fix;
  }catch(e){}
 })();
 </script>
