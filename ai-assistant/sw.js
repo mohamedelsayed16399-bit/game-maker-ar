@@ -1,4 +1,4 @@
-const C='ai-assistant-v54';
+const C='ai-assistant-v55';
 const PREFIX='ai-assistant-';
 const ASSETS=['./','./index.html','./manifest.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).catch(()=>{}))});
