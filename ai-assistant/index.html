@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='41';
+const APP_VER='42';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1595,6 +1595,32 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
      if(el&&el.closest&&el.closest('#chipsMore')){fix();return}}
    }).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
   }
+ }catch(e){}
+})();
+</script>
+<script>
+/* ===== R56: قطع شرائح الاقتراحات على حدود صف بالظبط — مفيش شريحة صف ثالث مقطوعة ===== */
+(function(){
+ window.R56=1;
+ try{
+  const fit=()=>{try{
+   const c=document.getElementById('chips');if(!c)return;
+   const mh=c.style.maxHeight;
+   if(!mh||mh==='none')return;
+   const bs=[...c.querySelectorAll('button')];if(bs.length<3)return;
+   const cs=getComputedStyle(c);
+   const padTop=parseFloat(cs.paddingTop)||0,padBottom=parseFloat(cs.paddingBottom)||0;
+   const borderBox=(cs.boxSizing||'')==='border-box';
+   const tops=[...new Set(bs.map(b=>b.offsetTop))].sort((a,b)=>a-b);
+   if(tops.length<3)return;
+   const cut=borderBox?(tops[2]+padBottom):(tops[2]-padTop);
+   if(Math.abs(parseFloat(c.style.maxHeight)-cut)>0.5)c.style.maxHeight=cut+'px';
+  }catch(e){}};
+  fit();[150,500,1200,2200].forEach(t=>setTimeout(fit,t));
+  window.addEventListener('resize',()=>setTimeout(fit,200));
+  window.addEventListener('load',()=>setTimeout(fit,300));
+  const c=document.getElementById('chips');
+  if(c&&window.MutationObserver){try{new MutationObserver(()=>setTimeout(fit,0)).observe(c,{attributes:true,attributeFilter:['style','class']})}catch(e){}}
  }catch(e){}
 })();
 </script>
