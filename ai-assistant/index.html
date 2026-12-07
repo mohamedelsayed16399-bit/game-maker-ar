@@ -1044,6 +1044,17 @@ window.addEventListener('resize',()=>setTimeout(_updH,60));
 const _ub35=updateBanner;
 updateBanner=function(w){const r=_ub35(w);setTimeout(_updH,30);return r};
 
+/* ===== R36: الشريط بياخد مساحة محجوزة تحت الشاشة بدل ما يغطي الكلام ===== */
+(function(){
+ const old=document.getElementById('updchips33');if(old)old.remove();
+ const st=document.createElement('style');st.id='updfix36';
+ st.textContent='body.hasUpd #updBanner{bottom:0 !important}'
+ +'body.hasUpd main{margin-bottom:var(--upd-h,62px) !important}'
+ +'body.hasUpd .page{padding-bottom:12px !important}'
+ +'body.hasUpd #msgs{padding-bottom:12px !important}';
+ document.head.appendChild(st);
+})();
+
 </script>
 </body>
   </html>
