@@ -1103,7 +1103,7 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  function fixCards(){
   const op=tasks.filter(x=>!x.done).length,od=tasks.filter(x=>!x.done&&x.w&&x.w<Date.now()).length;
   const bs=habits.reduce((a,h)=>Math.max(a,streak(h)),0);
-  const vals=[toAr(op)+' مهمة'+(od?' ('+toAr(od)+' متأخرة)':''),toAr(bs)+' يوم',toAr(+monthTotal().toFixed(0))+' ج',toAr(docs.length)+' مستند'];
+  const vals=[toAr(op)+' مهمة'+(od?' ('+toAr(od)+' متأخرة)':''),toAr(bs)+' يوم',toAr(+monthTotal().toFixed(0))+' جنيه',toAr(docs.length)+' مستند'];
   document.querySelectorAll('.dash > div').forEach((c,i)=>{const b=c.querySelector('b');if(b&&vals[i]!=null)b.textContent=vals[i]});
  }
  const _rd40=renderDash;
@@ -1413,4 +1413,4 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 </body>
- </html>
+  </html>
