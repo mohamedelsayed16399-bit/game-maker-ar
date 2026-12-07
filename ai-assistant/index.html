@@ -1030,6 +1030,20 @@ if(window.MutationObserver){
 const _brain34=brain;
 brain=function(raw){return arDec(_brain34(raw))};
 
+/* ===== R35: ارتفاع شريط التحديث يتقاس على أي عرض شاشة (موبايل ضيق) ===== */
+function _updH(){
+ const b=document.getElementById('updBanner');
+ const h=b?Math.round(b.getBoundingClientRect().height):0;
+ if(h>0)document.documentElement.style.setProperty('--upd-h',h+'px');
+ const c=document.getElementById('chips');
+ const ch=c?Math.round(c.getBoundingClientRect().height):0;
+ document.documentElement.style.setProperty('--chips-h',(ch>0?ch+2:0)+'px');
+}
+_updH();
+window.addEventListener('resize',()=>setTimeout(_updH,60));
+const _ub35=updateBanner;
+updateBanner=function(w){const r=_ub35(w);setTimeout(_updH,30);return r};
+
 </script>
 </body>
   </html>
