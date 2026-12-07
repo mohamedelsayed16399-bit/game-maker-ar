@@ -125,7 +125,7 @@ const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem('ai_'+k);if(v===null)return d;const p=JSON.parse(v);if(Array.isArray(d))return Array.isArray(p)?p:d;if(d!==null&&typeof d==='object')return(p!==null&&typeof p==='object'&&!Array.isArray(p))?p:d;if(typeof d==='string')return typeof p==='string'?p:d;if(typeof d==='boolean')return typeof p==='boolean'?p:!!p;if(d===null)return(typeof p==='number'&&isFinite(p))?p:null;return p}catch(e){try{localStorage.removeItem('ai_'+k)}catch(_){}return d}},set(k,v){try{localStorage.setItem('ai_'+k,JSON.stringify(v))}catch(e){}}};
 const AD='٠١٢٣٤٥٦٧٨٩';
 const norm=s=>String(s).replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/٫/g,'.').replace(/،/g,',').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'');
-const toAr=n=>String(n).replace(/\d/g,d=>AD[d]);
+const toAr=n=>{const s=String(n).replace(/\d/g,d=>AD[d]);return s==='٠'?'صفر':s};
 const TABS=[['chat','💬 محادثة'],['text','📄 تحليل نص'],['docs','📚 مستنداتي'],['study','🎓 مذاكرة'],['life','💰 حياتي'],['write','✍️ كتابة'],['tasks','✅ مهامي'],['me','🧠 أنا']];
 TABS.forEach(([id,l],i)=>{const b=document.createElement('button');b.textContent=l;b.dataset.id=id;if(!i)b.className='on';b.onclick=()=>show(id);$('#tabs').appendChild(b)});
 function show(id){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));if(id==='me')renderMe();if(id==='tasks')renderTasks();if(id==='life')renderLife()}
@@ -354,7 +354,7 @@ function renderLife(){const mo=exp.filter(x=>new Date(x.t).getMonth()===new Date
  const H=$('#hlist');H.innerHTML='';habits.forEach((h,i)=>{const td=new Date().toDateString(),done=h.d.includes(td);const d=document.createElement('div');d.className='item'+(done?' done':'');d.innerHTML='<input type="checkbox"><span></span><button class="s">حذف</button>';d.querySelector('input').checked=done;d.querySelector('span').textContent=h.n+'  🔥'+toAr(streak(h));d.querySelector('input').onchange=e=>{if(e.target.checked){if(!h.d.includes(td))h.d.push(td)}else h.d=h.d.filter(z=>z!==td);LS.set('habits',habits);renderLife()};d.querySelector('button').onclick=()=>{habits.splice(i,1);LS.set('habits',habits);renderLife()};H.appendChild(d)});if(!habits.length)H.innerHTML='<p class="note">مفيش عادات.</p>'}
 $('#eadd').onclick=()=>{const a=parseFloat($('#ea').value);if(!a)return;exp.push({a,c:$('#ec').value.trim()||'عام',t:Date.now()});LS.set('exp',exp);$('#ea').value='';$('#ec').value='';bump('exp');renderLife()};
 $('#hadd').onclick=()=>{const v=$('#hn').value.trim();if(!v)return;habits.push({n:v,d:[]});LS.set('habits',habits);$('#hn').value='';renderLife()};
-hist.forEach(([r,t])=>add(r,t,false));if(!hist.length)add('b','نصايح سريعة: اكتب "ملخص اليوم" أو "فكرني ... بكرا الساعة ٥" أو "عد تنازلي ٥ دقايق". اضغط 🔊 عشان أقرا الردود بصوت، و🌓 للوضع الفاتح.',false);if(!hist.length)add('b','أهلا! أنا مساعدك الذكي. شغال كله جوه متصفحك، ومفيش بيانات بتخرج من جهازك. جرب الأزرار اللي تحت أو اكتب سؤالك.');
+hist.forEach(([r,t])=>add(r,t,false));if(!hist.length)add('b','نصايح سريعة: اكتب "ملخص اليوم" أو "فكرني ... بكرا الساعة ٩ الصبح" أو "عد تنازلي ٥ دقايق". اضغط 🔊 عشان أقرا الردود بصوت، و🌓 للوضع الفاتح.',false);if(!hist.length)add('b','أهلا! أنا مساعدك الذكي. شغال كله جوه متصفحك، ومفيش بيانات بتخرج من جهازك. جرب الأزرار اللي تحت أو اكتب سؤالك.');
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ===== R19: يومي (هجري + مواقيت صلاة + محوّل) ===== */
@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='31';
+const APP_VER='32';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -972,7 +972,7 @@ const _brain31=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
 </script>
 <script>
-function renderDash(){const o=document.querySelector('.dash');if(o)o.remove();const d=document.createElement('div');d.className='dash';const op=tasks.filter(x=>!x.done).length,od=tasks.filter(x=>!x.done&&x.w&&x.w<Date.now()).length,bs=habits.reduce((a,h)=>Math.max(a,streak(h)),0);const T=[[toAr(op)+(od?' ('+toAr(od)+' متأخرة)':''),'مهام مفتوحة','ملخص اليوم'],[toAr(bs),'أطول سلسلة عادات','نصيحة'],[toAr(+monthTotal().toFixed(0)),'مصروف الشهر (ج)','حلل مصاريفي'],[toAr(docs.length),'مستندات محفوظة','مساعدة']];const h=document.createElement('h4');h.textContent='📌 لمحة سريعة';d.appendChild(h);T.forEach(([v,l,q])=>{const e=document.createElement('div');e.innerHTML='<b></b><span></span>';e.firstChild.textContent=v;e.lastChild.textContent=l;e.onclick=()=>{$('#inp').value=q;go()};d.appendChild(e)});$('#msgs').insertBefore(d,$('#msgs').firstChild)}
+function renderDash(){const o=document.querySelector('.dash');if(o)o.remove();const d=document.createElement('div');d.className='dash';const op=tasks.filter(x=>!x.done).length,od=tasks.filter(x=>!x.done&&x.w&&x.w<Date.now()).length,bs=habits.reduce((a,h)=>Math.max(a,streak(h)),0);const T=[[toAr(op)+(od?' ('+toAr(od)+' متأخرة)':''),'مهام مفتوحة','ملخص اليوم'],[toAr(bs),'أطول سلسلة عادات','نصيحة'],[toAr(+monthTotal().toFixed(0)),'مصروف الشهر (جنيه)','حلل مصاريفي'],[toAr(docs.length),'مستندات محفوظة','مساعدة']];const h=document.createElement('h4');h.textContent='📌 لمحة سريعة';d.appendChild(h);T.forEach(([v,l,q])=>{const e=document.createElement('div');e.innerHTML='<b></b><span></span>';e.firstChild.textContent=v;e.lastChild.textContent=l;e.onclick=()=>{$('#inp').value=q;go()};d.appendChild(e)});$('#msgs').insertBefore(d,$('#msgs').firstChild)}
 try{renderDash()}catch(e){}
 /* ===== R32: توحيد الأرقام عربي-هندي في كل الشرائح + «إلى» بصيغة صحيحة ===== */
 function _arDigits(t){return /[0-9]/.test(t)?toAr(t):t}
@@ -1208,7 +1208,7 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  const st=document.createElement('style');st.id='r45css';
  st.textContent='#tabsFadeL,#tabsFadeR{z-index:8;width:34px}'
   +'#tabsWrap{background:var(--card)}'
-  +'#spk{min-width:44px;font-size:12px;color:var(--mut);border:1px solid #2a3050;border-radius:10px;padding:0 8px}'
+  +'#spk{min-width:44px;min-height:34px;font-size:13px;line-height:1.7;color:var(--mut);border:1px solid #2a3050;border-radius:10px;padding:2px 8px}'
   +'#spk.on{color:var(--ac);border-color:var(--ac)}';
  document.head.appendChild(st);
  const _setSpk=setSpk;
@@ -1305,7 +1305,7 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   +'#tabsMenu button.act{background:#7aa2ff33}'
   +'#chips.r48{overflow-y:hidden}'
   +'#chips.r48.fade{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}'
-  +'#chipsMore{display:none;justify-content:center;padding:2px 0 4px}'
+  +'#chipsMore{display:none;justify-content:center;width:100%;box-sizing:border-box;padding:4px 8px 6px}'
   +'#chipsMore.on{display:flex}'
   +'#chipsMore button{background:var(--card);color:var(--tx);border:1px solid #ffffff22;border-radius:14px;font-size:11px;padding:4px 12px;cursor:pointer}';
  document.head.appendChild(st);
@@ -1413,4 +1413,4 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 </body>
-  </html>
+ </html>
