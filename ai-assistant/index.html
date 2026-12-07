@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='37';
+const APP_VER='38';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1513,9 +1513,14 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
     document.body.classList.remove('hasUpd');
     document.documentElement.style.setProperty('--upd-h','0px');
   }catch(e){}};
+  const RK='updReloaded52';
+  const didReload=()=>{try{return sessionStorage.getItem(RK)==='1'}catch(e){return false}};
+  const markReload=()=>{try{sessionStorage.setItem(RK,'1')}catch(e){}};
   const _ub52=updateBanner;
   updateBanner=function(w){
-    if(!typing()){
+    const quiet=!typing()&&!didReload()&&((window.scrollY||0)<40);
+    if(quiet){
+      markReload();
       try{if(w&&w.postMessage)w.postMessage('SKIP_WAITING')}catch(e){}
       setTimeout(()=>{try{location.reload()}catch(e){}},900);
       return document.getElementById('updBanner');
