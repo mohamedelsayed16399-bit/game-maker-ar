@@ -58,15 +58,15 @@ header button{background:none;border:0;color:var(--tx);font-size:18px;cursor:poi
  <div class="row"><input id="inp" aria-label="اكتب رسالتك" placeholder="اكتب سؤالك..." autocomplete="off"><button class="p" id="send" aria-label="إرسال">إرسال</button><button class="s" id="mic">🎤</button></div>
 </section>
 <section class="pane" id="p-text"><div class="page">
- <textarea class="big" id="txt" placeholder="الصق أي نص أو ارفع ملف .txt / .md / .csv / .json"></textarea>
+ <textarea class="big" id="txt" placeholder="الصق أي نص أو ارفع ملف نصي من جهازك"></textarea>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
  <input type="file" id="file" accept=".txt,.md,.csv,.json,.log,text/*" class="s">
- <button class="p" data-act="sum">لخّص</button><button class="s" data-act="kw">كلمات مفتاحية</button><button class="s" data-act="stats">إحصائيات</button><button class="s" data-act="tasks">استخرج المهام</button><button class="s" data-act="nums">الأرقام</button><button class="s" data-act="csv">حلل CSV</button><button class="s" data-act="clean">نظّف النص</button><button class="s" id="chartbtn">📊 رسم CSV</button>
+ <button class="p" data-act="sum">لخّص</button><button class="s" data-act="kw">كلمات مفتاحية</button><button class="s" data-act="stats">إحصائيات</button><button class="s" data-act="tasks">استخرج المهام</button><button class="s" data-act="nums">الأرقام</button><button class="s" data-act="csv">حلل جدول</button><button class="s" data-act="clean">نظّف النص</button><button class="s" id="chartbtn">📊 رسم جدول</button>
  </div><div class="out" id="tout">النتيجة هتظهر هنا.</div><canvas id="cv" width="640" height="300" style="width:100%;background:var(--card);border-radius:10px;margin-top:10px;display:none"></canvas>
- <p class="note">التلخيص استخلاصي (بيختار أهم الجمل بوزن TF-IDF)، مش توليدي. مفيش نموذج لغوي كبير جوه الصفحة، وده مقصود عشان يشتغل أوفلاين ومجانًا.</p>
+ <p class="note">التلخيص استخلاصي (بيختار أهم الجمل بوزن تكرار الكلمات)، مش توليدي. مفيش نموذج لغوي كبير جوه الصفحة، وده مقصود عشان يشتغل أوفلاين ومجانًا.</p>
 </div></section>
 <section class="pane" id="p-docs"><div class="page">
- <p class="note">ضيف ملفات أو نصوص (محفوظة عندك بس)، واسأل عنها. بيدور بخوارزمية BM25 ويرجعلك أقرب فقرات من مستنداتك مع ذكر المصدر.</p>
+ <p class="note">ضيف ملفات أو نصوص (محفوظة عندك بس)، واسأل عنها. بيدور بالكلمات ويرتب النتايج ويرجعلك أقرب فقرات من مستنداتك مع ذكر المصدر.</p>
  <input id="dname" class="s f" placeholder="اسم المستند (اختياري)">
  <textarea class="big" id="dtext" style="min-height:90px;margin-top:6px" placeholder="الصق نص المستند هنا"></textarea>
  <div style="margin-top:6px"><input type="file" id="dfile" class="s" multiple accept=".txt,.md,.csv,.json,.log,text/*"> <button class="p" id="dadd">حفظ المستند</button></div>
@@ -114,7 +114,7 @@ header button{background:none;border:0;color:var(--tx);font-size:18px;cursor:poi
  <h3>الذاكرة</h3><div id="mem"></div>
  <h3>الإعدادات</h3>
  <button class="s" id="export">تصدير بياناتي</button> <button class="s" id="wipe">مسح كل حاجة</button> <input type="file" id="imp" accept=".json" class="s">
- <p class="note">كل بياناتك محفوظة في المتصفح عندك (localStorage) ومبتتبعتش لأي مكان. "التعلم" هنا = إحصائيات استخدام وذاكرة حقائق مش تدريب نموذج.</p>
+ <p class="note">كل بياناتك محفوظة في المتصفح عندك (تخزين المتصفح) ومبتتبعتش لأي مكان. "التعلم" هنا = إحصائيات استخدام وذاكرة حقائق مش تدريب نموذج.</p>
  <h3>حدود صريحة</h3>
  <p class="note">المساعد قائم على قواعد وكلمات مفتاحية للعربي المصري والفصحى، مش نموذج لغوي. بيجاوب كويس على: حسابات، تواريخ، تحويلات، مهام، تذكيرات، ذاكرة، تلخيص وتحليل نصوص. أي سؤال معرفة عامة خارج كده هيقولك إنه مش عارف.</p>
 </div></section>
@@ -470,13 +470,13 @@ function findTask(k){const t=norm(k).trim();if(!t)return null;return tasks.find(
 function budgetLine(){const b=LS.get('budget',0);const spent=monthTotal();if(!b)return 'مفيش ميزانية مسجلة. اكتب "ميزانيتي ٥٠٠٠".';const left=b-spent,p=Math.round(spent/b*100);return `الميزانية: ${toAr(b)} جنيه\nاتصرف: ${toAr(+spent.toFixed(0))} (${toAr(p)}٪)\nالباقي: ${toAr(+(left).toFixed(0))} جنيه`+(left<0?'\n⚠️ عدّيت الميزانية.':'')+(p>80&&left>=0?'\n⚠️ قربت تخلص.':'')}
 const _rt0=renderTasks;renderTasks=function(){_rt0();const L=$('#tlist');if(!L)return;[...L.children].forEach((el,i)=>{const t=tasks[i];if(!t||el.tagName!=='DIV')return;const cb=el.querySelector('input');const sp=el.querySelector('span');if(t.rep&&sp)sp.textContent+=' 🔁';if(t.w&&!t.done&&t.w<Date.now()&&sp&&!t.rep)sp.textContent+=' ⏰متأخرة';if(cb&&t.rep)cb.addEventListener('change',e=>{if(!e.target.checked)return;const n=new Date(t.w||Date.now());if(t.rep==='d')n.setDate(n.getDate()+1);else if(t.rep==='w')n.setDate(n.getDate()+7);else n.setMonth(n.getMonth()+1);tasks.push({id:Date.now()+Math.random(),t:t.t,w:n.getTime(),done:false,fired:false,rep:t.rep});LS.set('tasks',tasks);renderTasks()})})};
 const _addTask0=addTask;addTask=function(t,w,rep){_addTask0(t,w);if(rep){const x=tasks[tasks.length-1];if(x){x.rep=rep;LS.set('tasks',tasks)}}};
-function expCsv(){const rows=[['التاريخ','البند','المبلغ']].concat(exp.map(x=>[new Date(x.t).toISOString().slice(0,10),x.c,x.a]));const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='expenses-'+new Date().toISOString().slice(0,7)+'.csv';a.click();return 'نزلت مصاريفك كـCSV ('+toAr(exp.length)+' عملية).'}catch(e){return 'مقدرتش أنزل الملف هنا.'}}
+function expCsv(){const rows=[['التاريخ','البند','المبلغ']].concat(exp.map(x=>[new Date(x.t).toISOString().slice(0,10),x.c,x.a]));const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='expenses-'+new Date().toISOString().slice(0,7)+'.csv';a.click();return 'نزلت مصاريفك كملف جدولي ('+toAr(exp.length)+' عملية).'}catch(e){return 'مقدرتش أنزل الملف هنا.'}}
 function searchChat(k){const t=norm(k).trim();if(!t)return 'اكتب الكلمة اللي بتدوّر عليها.';const R=hist.filter(h=>norm(h[1]).includes(t));if(!R.length)return 'مالقيتش "'+k+'" في المحادثة.';return `لقيت ${toAr(R.length)} رسالة فيها "${k}":\n`+R.slice(-6).map(([r,x])=>'• '+(r==='u'?'أنا: ':'المساعد: ')+x.slice(0,120)).join('\n')}
 const PRAYMAP={فجر:'fajr',الفجر:'fajr',شروق:'sunrise',الشروق:'sunrise',ظهر:'dhuhr',الظهر:'dhuhr',عصر:'asr',العصر:'asr',مغرب:'maghrib',المغرب:'maghrib',عشاء:'isha',العشاء:'isha'};
 function prayerAnswer(which){const [la,ln]=dayLatLng();const now=new Date();const pt=prayerTimes(now,la,ln);pt.lat=la;pt.lng=ln;const city=LS.get('pgps',null)?'موقعك':DAYCITY();const nx=nextPrayer(pt,la,ln);
  if(which){const k=PRAYMAP[which];if(!k)return null;return `${PNAMES.find(p=>p[0]===k)[1]} النهاردة في ${city}: ${pt[k]?fmtT(pt[k]):'—'}${pt[k]&&pt[k]>now?' (باقي '+fmtDur(pt[k]-now)+')':''}`}
  return `مواقيت الصلاة النهاردة (${city}):\n`+PNAMES.map(([k,n])=>'• '+n+': '+(pt[k]?fmtT(pt[k]):'—')).join('\n')+`\n\nاللي جاي: ${nx.n} الساعة ${fmtT(nx.t)} (باقي ${fmtDur(nx.t-now)})\n(حساب فلكي أوفلاين، تقريبي ±٣ دقايق.)`}
-function helpText(){return `أنا مساعدك الشغال جوه المتصفح بس، من غير سيرفر ولا إنترنت. الأوامر:\n\n🧮 حسابات وتحويلات\n• احسب ١٢*٥ / + ١٠ (يكمل على النتيجة)\n• حول ٥ كيلو إلى باوند / ٢ جيجا إلى ميجا / ٣٠ مئويه إلى فهرنهايت\n• سعر الدولار ٥٠ ثم ١٠٠ دولار بكام / حول ١٠٠ دولار إلى جنيه\n• قسم ٤٥٠ على ٤ / خصم ٢٠٪ على ٥٠٠ / قسط قرض...\n\n🗓️ تاريخ وهجري\n• التاريخ الهجري / المناسبات الجاية / امتى رمضان / كام يوم على العيد\n• حوّل ١٤٤٨/٩/١ أو ٢٠٢٧-٠٢-٠٨\n• كام يوم باقي على ١/٣/٢٠٢٧ / عمري...\n\n🕌 صلاة\n• مواقيت الصلاة / امتى الفجر / الصلاة الجاية\n\n✅ مهام وتذكيرات\n• فكرني اشتري لبن بكرا الساعة ٥\n• فكرني رياضة كل يوم (متكررة)\n• أجل مهمة لبن ٣٠ دقيقة / خلصت مهمة لبن / مهامي\n• عد تنازلي ١٠ دقايق / بومودورو\n\n💰 فلوس وعادات\n• صرفت ٥٠ على اكل / مصاريفي / تحليل مصاريفي / ميزانيتي ٥٠٠٠ / باقي الميزانية\n• ضيف عاده رياضة / خلصت رياضة / عاداتي\n\n📚 نصوص ومستندات\n• تبويب "تحليل نص": تلخيص، كلمات، CSV، رسم، ترتيب سطور، استخراج روابط وأرقام، سحابة كلمات\n• تبويب "مستنداتي": اسأل عن مستنداتك (BM25) + اختبارات من مستنداتك\n\n🧠 ذاكرة\n• اسمي ... / افتكر إن ... هو ... / ايه اللي تعرفه عني\n• دور في كل حاجه عن ... / دور في المحادثة عن ...\n\nملاحظة صريحة: أنا قواعد وخوارزميات، مش نموذج لغوي كبير.`}
+function helpText(){return `أنا مساعدك الشغال جوه المتصفح بس، من غير سيرفر ولا إنترنت. الأوامر:\n\n🧮 حسابات وتحويلات\n• احسب ١٢*٥ / + ١٠ (يكمل على النتيجة)\n• حول ٥ كيلو إلى باوند / ٢ جيجا إلى ميجا / ٣٠ مئويه إلى فهرنهايت\n• سعر الدولار ٥٠ ثم ١٠٠ دولار بكام / حول ١٠٠ دولار إلى جنيه\n• قسم ٤٥٠ على ٤ / خصم ٢٠٪ على ٥٠٠ / قسط قرض...\n\n🗓️ تاريخ وهجري\n• التاريخ الهجري / المناسبات الجاية / امتى رمضان / كام يوم على العيد\n• حوّل ١٤٤٨/٩/١ أو ٢٠٢٧-٠٢-٠٨\n• كام يوم باقي على ١/٣/٢٠٢٧ / عمري...\n\n🕌 صلاة\n• مواقيت الصلاة / امتى الفجر / الصلاة الجاية\n\n✅ مهام وتذكيرات\n• فكرني اشتري لبن بكرا الساعة ٥\n• فكرني رياضة كل يوم (متكررة)\n• أجل مهمة لبن ٣٠ دقيقة / خلصت مهمة لبن / مهامي\n• عد تنازلي ١٠ دقايق / بومودورو\n\n💰 فلوس وعادات\n• صرفت ٥٠ على اكل / مصاريفي / تحليل مصاريفي / ميزانيتي ٥٠٠٠ / باقي الميزانية\n• ضيف عاده رياضة / خلصت رياضة / عاداتي\n\n📚 نصوص ومستندات\n• تبويب "تحليل نص": تلخيص، كلمات، جدول، رسم، ترتيب سطور، استخراج روابط وأرقام، سحابة كلمات\n• تبويب "مستنداتي": اسأل عن مستنداتك + اختبارات من مستنداتك\n\n🧠 ذاكرة\n• اسمي ... / افتكر إن ... هو ... / ايه اللي تعرفه عني\n• دور في كل حاجه عن ... / دور في المحادثة عن ...\n\nملاحظة صريحة: أنا قواعد وخوارزميات، مش نموذج لغوي كبير.`}
 const _brain0=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();let m;
  if(/^(ساعدني|الاوامر|اوامرك|مساعده|help|ايه اللي تعرف تعمله)$/.test(n.trim()))return helpText();
  if(/^(?:ال)?(?:مواقيت|مواعيد) (?:ال)?صلاه|^الصلاة الجايه|^مواقيت$/.test(n))return prayerAnswer();
@@ -527,7 +527,7 @@ function srsReviewUI(){const box=$('#srsBox');if(!box)return;const st=srsStats()
  box.appendChild(b1);
  const info=document.createElement('p');info.className='note';info.textContent='مستحق: '+toAr(due.length)+' كارت • إجمالي '+toAr(st.total)+' • متعلم '+toAr(st.learned);box.appendChild(info)}
 const _mkq0=mkq;mkq=function(){const r=_mkq0();if(r)srsAdd(r.q,r.ans,r.src);return r};
-(function(){const page=document.querySelector('#p-study .page');if(!page)return;const h=document.createElement('h3');h.textContent='🔁 مراجعة متباعدة';const n=document.createElement('p');n.className='note';n.textContent='كل سؤال تجاوبه في الاختبار بيتحفظ ككارت، ويرجعلك بعد يوم، ٣ أيام، أسبوع... (خوارزمية SM-2 مبسطة).';const box=document.createElement('div');box.id='srsBox';const btn=document.createElement('button');btn.className='s';btn.textContent='جهّز كروت من مستنداتي';btn.onclick=()=>{const m=srsMake(12);$('#srsBox').innerHTML='<p class="note">'+(m?'جهزت '+toAr(m)+' كارت جديد.':'ضيف مستندات الأول.')+'</p>';srsReviewUI()};page.appendChild(h);page.appendChild(n);page.appendChild(btn);page.appendChild(box);srsReviewUI()})();
+(function(){const page=document.querySelector('#p-study .page');if(!page)return;const h=document.createElement('h3');h.textContent='🔁 مراجعة متباعدة';const n=document.createElement('p');n.className='note';n.textContent='كل سؤال تجاوبه في الاختبار بيتحفظ ككارت، ويرجعلك بعد يوم، ٣ أيام، أسبوع... (تكرار متباعد بسيط).';const box=document.createElement('div');box.id='srsBox';const btn=document.createElement('button');btn.className='s';btn.textContent='جهّز كروت من مستنداتي';btn.onclick=()=>{const m=srsMake(12);$('#srsBox').innerHTML='<p class="note">'+(m?'جهزت '+toAr(m)+' كارت جديد.':'ضيف مستندات الأول.')+'</p>';srsReviewUI()};page.appendChild(h);page.appendChild(n);page.appendChild(btn);page.appendChild(box);srsReviewUI()})();
 /* --- طباعة / PDF --- */
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function printHtml(title,body){try{const w=window.open('','_blank');if(!w)return 'المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة وجرب تاني.';const css='body{font-family:system-ui,Tahoma,sans-serif;padding:24px;line-height:1.9;color:#111}h1{font-size:20px;margin:0 0 14px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:right;font-size:13px}th{background:#f3f4f8}.foot{color:#666;font-size:12px;margin-top:22px}@media print{body{padding:0}}';
@@ -547,7 +547,7 @@ const _rl0=renderLife;renderLife=function(){_rl0();const page=document.querySele
  d.innerHTML='<h3>📊 مقارنة الشهور</h3>'+ms.map(m=>'<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span class="note" style="width:86px">'+months[m.d.getMonth()]+' '+toAr(m.d.getFullYear())+'</span><div class="bar" style="flex:1"><i style="width:'+(m.tot/mx*100).toFixed(1)+'%"></i></div><b style="font-size:12px">'+toAr(+m.tot.toFixed(0))+'</b></div>').join('')+'<h3>🔥 خريطة آخر ٣٥ يوم</h3>'+heatHtml()+'<p class="note">كل مربع يوم؛ اللون الغامق = صرف أكتر. دوس على المربع تشوف اليوم.</p>';
  page.appendChild(d)};
 (function(){const s=document.createElement('style');s.textContent='.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}.hm span{aspect-ratio:1;border-radius:4px;display:block}';document.head.appendChild(s)})();
-(function(){const pairs=[['#p-text .page','🖨️ طباعة / PDF',printText],['#p-tasks .page','🖨️ اطبع مهامي',printTasks],['#p-life .page','🖨️ اطبع مصاريفي',printExp]];
+(function(){const pairs=[['#p-text .page','🖨️ طباعة',printText],['#p-tasks .page','🖨️ اطبع مهامي',printTasks],['#p-life .page','🖨️ اطبع مصاريفي',printExp]];
  pairs.forEach(([sel,label,fn])=>{const page=document.querySelector(sel);if(!page)return;const b=document.createElement('button');b.className='s';b.textContent=label;b.style.marginTop='8px';b.onclick=fn;page.appendChild(b)})})();
 /* --- أوامر جديدة --- */
 const _brain1=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
@@ -770,7 +770,7 @@ function chkNotify(){if(!window.Notification)return{ok:false,txt:'المتصفح
  if(p==='denied')return{ok:false,txt:'مرفوض — لازم تسمحه من إعدادات الموقع في المتصفح'};
  return{ok:false,txt:'لسه محتاج إذنك (اضغط «جرّب»)'}}
 function chkMic(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;
- return S?{ok:true,txt:'متاح — بيتكلم عربي مصري'}:{ok:false,txt:'المتصفح مش بيدعم المايك — جرّب كروم على أندرويد أو سفاري على iOS'}}
+ return S?{ok:true,txt:'متاح — بيتكلم عربي مصري'}:{ok:false,txt:'المتصفح مش بيدعم المايك — جرّب كروم على أندرويد أو سفاري على الآيفون'}}
 function chkInstall(){let stand=false;try{stand=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){}
  if(stand)return{ok:true,txt:'مثبت وبيشتغل كتطبيق مستقل'};
  if(installEvt)return{ok:true,txt:'التثبيت متاح دلوقتي — اضغط «ثبّت»',act:'install'};
@@ -1230,4 +1230,4 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 </body>
-                                                                                                          </html>
+  </html>
