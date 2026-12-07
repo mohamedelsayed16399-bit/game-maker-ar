@@ -254,7 +254,7 @@ function brain(raw){const q=raw.trim();const n=norm(q).toLowerCase();let m;
  if((m=n.match(/(?:ابحث|دور|فتش)(?: في)?(?: ملفاتي| مستنداتي)?(?: عن)?\s+(.+)/))&&/ملفاتي|مستنداتي|ابحث|دور/.test(n))return docAnswer(m[1]);
  if(/لخص|تلخيص/.test(n)){show('text');return 'روح لتبويب "تحليل نص" والصق النص.'}
  if(docs.length&&n.split(/\s+/).length>=2){const r=searchDocs(q,2);if(r.length&&r[0].s>1.2){bump('docq');return 'مالقيتش أمر مطابق، بس دي أقرب فقرات من مستنداتك:\n\n'+r.map(x=>`• (${x.d}) ${x.c}`).join('\n\n')}}
- const g=guess(n);return 'مش متأكد إني فاهم. أنا مساعد مبني على قواعد (مش نموذج لغوي)، فمعرفتي العامة محدودة.'+(g?'\nقصدك: '+g+'؟':'')+'\nجرب: حسابات، تحويل وحدات، تواريخ، تذكيرات، مؤقت، "اسمي ..."، أو تبويب تحليل النص.'}
+ const g=guess(n);return 'مش فاهم ده. جرّب كده:'+(g?'\nقصدك: '+g+'؟':'')}
 
 
 const CMDS=['فكرني','احسب','حول','عد تنازلي','قسم','وزني وطولي','خصم','بقشيش','عمري','اختار بين','ولد باسورد','اقتراحات','مهامي','نكتة','ايه اللي تعرفه عني','كام الساعة','اسمي','افتكر ان','ابحث في مستنداتي عن','اعكس','عدد كلمات','رقم عشوائي بين'];
@@ -271,7 +271,7 @@ function habitTips(){const u=usage,h=u._h||{},o=[];const tot=Object.values(h).re
 function go(){const v=$('#inp').value;if(!v.trim())return;add('u',v);$('#inp').value='';bump('msg');const ty=document.createElement('div');ty.className='m b typing';ty.textContent='...';$('#msgs').appendChild(ty);$('#msgs').scrollTop=1e9;setTimeout(()=>{ty.remove();let r;try{r=brain(v)}catch(e){r='حصل خطأ: '+e.message}add('b',r);say(r);const qs=quick(r);if(qs.length){const w=document.createElement('div');w.className='chips';qs.forEach(x=>{const b=document.createElement('button');b.className='s';b.textContent=x;b.onclick=()=>{$('#inp').value=x;go();w.remove()};w.appendChild(b)});$('#msgs').appendChild(w);$('#msgs').scrollTop=1e9}},220+Math.random()*200)}
 $('#send').onclick=go;$('#inp').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR)$('#mic').style.display='none';else $('#mic').onclick=()=>{const r=new SR();r.lang='ar-EG';r.onresult=e=>{$('#inp').value=e.results[0][0].transcript;go()};r.onerror=()=>add('b','تعذر الميكروفون.',false);r.start()};
+if(!SR)$('#mic').style.display='none';else $('#mic').onclick=()=>{const r=new SR();r.lang='ar-EG';r.onresult=e=>{$('#inp').value=e.results[0][0].transcript;go()};r.onerror=()=>add('b','المتصفح رفض المايك — اسمح به من أيقونة 🔒 جنب العنوان، أو اكتب سؤالك.',false);r.start()};
 function addTask(t,w){tasks.push({id:Date.now()+Math.random(),t,w:w?w.getTime():null,done:false,fired:false});LS.set('tasks',tasks);renderTasks()}
 function renderTasks(){const L=$('#tlist');L.innerHTML='';tasks.forEach(t=>{const d=document.createElement('div');d.className='item'+(t.done?' done':'');d.innerHTML='<input type="checkbox"><span></span><button class="s">حذف</button>';d.querySelector('input').checked=t.done;d.querySelector('span').textContent=t.t+(t.w?'  ⏰ '+fmtD(new Date(t.w))+' '+fmtT(new Date(t.w)):'');d.querySelector('input').onchange=e=>{t.done=e.target.checked;LS.set('tasks',tasks);renderTasks()};d.querySelector('button').onclick=()=>{tasks=tasks.filter(x=>x!==t);LS.set('tasks',tasks);renderTasks()};L.appendChild(d)});if(!tasks.length)L.innerHTML='<p class="note">مفيش مهام.</p>'}
 $('#tadd').onclick=()=>{const v=$('#tin').value.trim();if(!v)return;addTask(stripWhen(v)||v,parseWhen(v));$('#tin').value='';bump('task')};
@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='45';
+const APP_VER='46';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1668,6 +1668,51 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
    +'#p-chat.zeroTop #msgs{flex:0 0 auto;overflow:visible}'
    +'#p-chat.zeroTop #zeroSpacer{flex:1 1 0 !important}';
   document.head.appendChild(st);
+ }catch(e){}
+})();
+</script>
+<script>
+/* ===== R59: بدل الاعتذار — ٣ أزرار جاهزة تتنفّذ فورًا + شيب أوفلاين صغير ===== */
+(function(){
+ window.R59=1;
+ try{
+  const FALL=/^مش فاهم ده/;
+  const EX=[['احسب ٤٥٠ + ٢٧٠','احسب ٤٥٠ + ٢٧٠'],['حوّل ٥ كيلو إلى باوند','حوّل ٥ كيلو إلى باوند'],['ذكرني بعد ٢٠ دقيقة أشرب مية','ذكرني بعد ٢٠ دقيقة أشرب مية']];
+  const _add=window.add;
+  if(typeof _add==='function'){
+   window.add=function(role,t,save){
+    const r=_add.apply(this,arguments);
+    try{
+     if(role==='b'&&FALL.test(String(t||''))){
+      const box=document.getElementById('msgs');
+      const m=box?box.lastElementChild:null;
+      if(m&&!m.querySelector('.r59ex')){
+       const row=document.createElement('div');row.className='rowbtns r59ex';
+       for(const pair of EX){
+        const b=document.createElement('button');b.type='button';b.className='s';b.textContent=pair[0];
+        b.onclick=()=>{const i=document.getElementById('inp');if(i){i.value=pair[1];go()}};
+        row.appendChild(b);
+       }
+       m.appendChild(row);
+       if(box)box.scrollTop=1e9;
+      }
+     }
+    }catch(e){}
+    return r;
+   };
+  }
+  // شيب أوفلاين في الهيدر — يظهر بس لما النت مقفول
+  const h=document.querySelector('header');if(!h)return;
+  const st=document.createElement('style');st.id='r59css';
+  st.textContent='#off59{display:none;align-items:center;gap:4px;font-size:10.5px;line-height:1.6;color:var(--mut);border:1px solid #ffffff22;border-radius:10px;padding:2px 6px;margin-inline-start:6px;white-space:nowrap}'
+   +'#off59.on{display:inline-flex}'
+   +'@media(max-width:360px){#off59{font-size:9.5px;padding:1px 4px}}';
+  document.head.appendChild(st);
+  const chip=document.createElement('span');chip.id='off59';chip.textContent='أوفلاين — كل حاجة شغالة';
+  h.appendChild(chip);
+  const sync=()=>{try{chip.classList.toggle('on',navigator.onLine===false)}catch(e){}};
+  window.addEventListener('online',sync);window.addEventListener('offline',sync);
+  sync();setTimeout(sync,600);setTimeout(sync,2000);
  }catch(e){}
 })();
 </script>
