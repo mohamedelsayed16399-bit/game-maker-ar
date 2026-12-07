@@ -764,6 +764,55 @@ const _brain25=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 swSetup();
 ['النسخة'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
+
+/* ===== R26: لوحة فحص سريع (إشعار / مايك / تثبيت / كاش / نسخة احتياطية) ===== */
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{try{e.preventDefault()}catch(x){}installEvt=e;try{renderCheck()}catch(x){}});
+function chkNotify(){if(!window.Notification)return{ok:false,txt:'المتصفح مش بيدعم الإشعارات'};
+ const p=Notification.permission;
+ if(p==='granted')return{ok:true,txt:'مسموح'};
+ if(p==='denied')return{ok:false,txt:'مرفوض — لازم تسمحه من إعدادات الموقع في المتصفح'};
+ return{ok:false,txt:'لسه محتاج إذنك (اضغط «جرّب»)'}}
+function chkMic(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;
+ return S?{ok:true,txt:'متاح — بيتكلم عربي مصري'}:{ok:false,txt:'المتصفح مش بيدعم المايك — جرّب كروم على أندرويد أو سفاري على iOS'}}
+function chkInstall(){let stand=false;try{stand=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){}
+ if(stand)return{ok:true,txt:'مثبت وبيشتغل كتطبيق مستقل'};
+ if(installEvt)return{ok:true,txt:'التثبيت متاح دلوقتي — اضغط «ثبّت»',act:'install'};
+ return{ok:false,txt:'التثبيت مش متاح من هنا — افتح اللينك في كروم أو من «إضافة للشاشة الرئيسية» في سفاري'}}
+function chkSW(){return new Promise(res=>{let ctrl=false;try{ctrl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)}catch(e){}
+ if(typeof caches==='undefined'||!caches.keys)return res({ok:false,txt:'الكاش مش متاح في الوضع ده'});
+ caches.keys().then(ks=>{const has=ks.indexOf('ai-assistant-v25')>=0;
+  res({ok:ctrl&&has,txt:(ctrl?'الـservice worker شغال':'مش مسجل')+' — كاش v25: '+(has?'موجود':'مش موجود')})}).catch(()=>res({ok:false,txt:'مش قادر أقرأ الكاش'}))})}
+function chkBackup(){const l=lastBackup();if(!l)return{ok:false,txt:'معملتش نسخة احتياطية ولا مرة'};
+ return{ok:l.days<14,txt:'آخر نسخة من '+toAr(l.days)+' يوم ('+l.when+')'}}
+function rowHtml(id,label){return '<div class="item" id="chk-'+id+'"><span><b>'+label+'</b> <span class="note" id="chk-'+id+'-t">بيفحص…</span></span></div>'}
+function setRow(id,st,txt){const t=$('#chk-'+id+'-t');if(!t)return;t.textContent=(st?'✅ ':'⚠️ ')+txt;const r=$('#chk-'+id);if(r){const b=r.querySelector('button');if(b)b.classList.toggle('p',!!st)}}
+function addBtn(id,label,fn){const r=$('#chk-'+id);if(!r||r.querySelector('button'))return;const b=document.createElement('button');b.className='s';b.textContent=label;b.onclick=()=>{try{fn()}catch(e){setRow(id,false,'حصل خطأ: '+e.message)}};r.appendChild(b)}
+function tryNotify(){const go=()=>{try{notify('تجربة إشعار','لو شفت الرسالة دي يبقى الإشعارات شغالة عندك ✅')}catch(e){}
+  const r=chkNotify();setRow('notif',r.ok,r.txt)}; 
+ if(window.Notification&&Notification.permission==='default'){Notification.requestPermission().then(go).catch(go)}else go()}
+function tryMic(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S)return setRow('mic',false,chkMic().txt);
+ setRow('mic',true,'بسمع… اتكلم دلوقتي');
+ try{const r=new S();r.lang='ar-EG';r.onresult=e=>{const t=e.results[0][0].transcript;setRow('mic',true,'سمعت: '+t);$('#chk-mic-t').textContent='✅ سمعت: '+t};r.onerror=e=>setRow('mic',false,'معرفتش أسمع ('+(e.error||'خطأ')+') — اتأكد إن المايك مسموح');r.start()}catch(e){setRow('mic',false,'المتصفح رفض تشغيل المايك')}}
+function renderCheck(){const page=document.querySelector('#p-me .page');if(!page)return;const old=$('#selfcheck');if(old)old.remove();
+ const d=document.createElement('div');d.id='selfcheck';
+ d.innerHTML='<h3>🧪 لوحة فحص سريع</h3><p class="note">الحاجات اللي المتصفح بيمنعني أختبرها لوحدي: جرّبها هنا بنفسك.</p>'
+ +rowHtml('notif','الإشعارات')+rowHtml('mic','المايك')+rowHtml('inst','تثبيت التطبيق')+rowHtml('sw','الكاش والتحديث')+rowHtml('bk','النسخة الاحتياطية');
+ const anchor=[...page.querySelectorAll('h3')].find(x=>x.textContent.includes('الإعدادات'));
+ if(anchor)anchor.parentNode.insertBefore(d,anchor);else page.appendChild(d);
+ let r=chkNotify();setRow('notif',r.ok,r.txt);addBtn('notif','جرّب',tryNotify);
+ r=chkMic();setRow('mic',r.ok,r.txt);if(r.ok)addBtn('mic','جرّب',tryMic);
+ r=chkInstall();setRow('inst',r.ok,r.txt);if(r.act==='install')addBtn('inst','ثبّت',()=>{try{installEvt.prompt();installEvt=null}catch(e){};setTimeout(()=>{const x=chkInstall();setRow('inst',x.ok,x.txt)},1200)});
+ chkSW().then(x=>{setRow('sw',x.ok,x.txt);addBtn('sw','افحص تاني',()=>{setRow('sw',true,'بيفحص…');chkSW().then(y=>setRow('sw',y.ok,y.txt))})});
+ r=chkBackup();setRow('bk',r.ok,r.txt);addBtn('bk','نزّل نسخة',()=>{const n=downloadBackup();setRow('bk',true,'نزلت نسخة ('+fmtSize(n)+')');renderCheck()})}
+const _renderMe26=renderMe;renderMe=function(){_renderMe26();renderCheck()};
+const _brain26=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
+ if(/^(?:لوحه الفحص|فحص سريع|اختبر التطبيق|افحص التطبيق|فحص التطبيق)$/.test(n)){show('me');renderMe();
+  const a=chkNotify(),b=chkMic(),c=chkInstall(),e=chkBackup();
+  return 'نتايج الفحص السريع:\n'+(a.ok?'✅':'⚠️')+' الإشعارات: '+a.txt+'\n'+(b.ok?'✅':'⚠️')+' المايك: '+b.txt+'\n'+(c.ok?'✅':'⚠️')+' التثبيت: '+c.txt+'\n'+(e.ok?'✅':'⚠️')+' النسخة الاحتياطية: '+e.txt+'\n\n(لوحة الفحص ظاهرة في تبويب "أنا" وفيها أزرار تجربة.)'}
+ return _brain26(raw)};
+['لوحة الفحص'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
