@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='49';
+const APP_VER='50';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1784,6 +1784,47 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   const fix=()=>{try{const f=window._updH;if(typeof f==='function')setTimeout(f,40)}catch(e){}};
   fix();window.addEventListener('resize',()=>setTimeout(fix,120));
   window.addEventListener('orientationchange',()=>setTimeout(fix,200));
+ }catch(e){}
+})();
+</script>
+<script id="r62">
+/* ===== R62: إشارة إن الصف بيتزحلق (تلاشي على الطرف) + إخفاء الخط الرمادي ===== */
+(function(){
+ window.R62=1;
+ try{
+  const st=document.createElement('style');st.id='r62css';
+  st.textContent='.r59ex{scrollbar-width:none;-ms-overflow-style:none}'
+   +'.r59ex::-webkit-scrollbar{display:none;height:0;width:0}'
+   +'@media (max-width:430px){'
+   +'#chips{scrollbar-width:none}'
+   +'#chips[data-fade~="end"],.r59ex[data-fade~="end"]{-webkit-mask-image:linear-gradient(to left,#000 0,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(to left,#000 0,#000 calc(100% - 30px),transparent 100%)}'
+   +'#chips[data-fade~="start"],.r59ex[data-fade~="start"]{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 30px),transparent 100%)}'
+   +'#chips[data-fade~="start"][data-fade~="end"],.r59ex[data-fade~="start"][data-fade~="end"]{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 30px,#000 calc(100% - 30px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 30px,#000 calc(100% - 30px),transparent 100%)}'
+   +'}';
+  document.head.appendChild(st);
+  const rows=()=>{const a=[document.getElementById('chips'),...document.querySelectorAll('.r59ex')];return a.filter(Boolean)};
+  function paint(el){
+   try{
+    const max=el.scrollWidth-el.clientWidth;
+    if(max<4){el.removeAttribute('data-fade');return}
+    const d=Math.abs(el.scrollLeft);
+    const f=[];
+    if(d<max-2)f.push('end');
+    if(d>2)f.push('start');
+    if(f.length)el.setAttribute('data-fade',f.join(' '));else el.removeAttribute('data-fade');
+   }catch(e){}
+  }
+  const all=()=>rows().forEach(paint);
+  all();setTimeout(all,400);setTimeout(all,1200);
+  window.addEventListener('resize',()=>setTimeout(all,120));
+  window.addEventListener('orientationchange',()=>setTimeout(all,220));
+  document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.getAttribute&&(t.id==='chips'||(t.classList&&t.classList.contains('r59ex'))))paint(t)},true);
+  if(window.MutationObserver){
+   try{const mo=new MutationObserver(()=>{all()});
+    const c=document.getElementById('chips');if(c)mo.observe(c,{childList:true});
+    const m=document.getElementById('msgs');if(m)mo.observe(m,{childList:true});}catch(e){}
+  }
+  window.R62paint=all;
  }catch(e){}
 })();
 </script>
