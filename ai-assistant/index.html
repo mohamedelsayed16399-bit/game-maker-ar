@@ -49,7 +49,7 @@ header button{background:none;border:0;color:var(--tx);font-size:18px;cursor:poi
 </style>
 </head>
 <body>
-<header><div style="font-size:22px">🤖</div><h1>مساعدي الذكي</h1><span class="note">يعمل محليًا ١٠٠٪</span><button id="spk" title="قراءة الردود بصوت">🔇</button><button id="theme" title="الوضع">🌓</button><button id="clr" title="مسح المحادثة">🗑️</button></header>
+<header><div style="font-size:22px">🤖</div><h1>مساعدي الذكي</h1><span class="note">يعمل محليًا ١٠٠٪</span><button id="spk" title="القراءة الصوتية مقفولة — اضغط تشغّلها" aria-pressed="false">صوت</button><button id="theme" title="الوضع">🌓</button><button id="clr" title="مسح المحادثة">🗑️</button></header>
 <div class="tabs" id="tabs"></div>
 <main>
 <section class="pane on" id="p-chat">
@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='27';
+const APP_VER='28';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -778,7 +778,7 @@ function chkInstall(){let stand=false;try{stand=(window.matchMedia&&window.match
 function chkSW(){return new Promise(res=>{let ctrl=false;try{ctrl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller)}catch(e){}
  if(typeof caches==='undefined'||!caches.keys)return res({ok:false,txt:'الكاش مش متاح في الوضع ده'});
  caches.keys().then(ks=>{const cur=ks.filter(k=>/^ai-assistant-v/.test(k)).sort().pop()||'';const has=!!cur;const v=has?cur.replace('ai-assistant-v',''):'';
-  res({ok:ctrl&&has,txt:(ctrl?'الـservice worker شغال':'مش مسجل')+' · كاش '+toAr(v)+' '+(has?'موجود':'مش موجود')})}).catch(()=>res({ok:false,txt:'مش قادر أقرأ الكاش'}))})}
+  res({ok:ctrl&&has,txt:(ctrl?'الكاش شغال':'الكاش مش مسجل')+(has?' · نسخة '+toAr(v)+' محفوظة':' · مفيش نسخة محفوظة')})}).catch(()=>res({ok:false,txt:'مش قادر أقرأ الكاش'}))})}
 function chkBackup(){const l=lastBackup();if(!l)return{ok:false,txt:'معملتش نسخة احتياطية ولا مرة'};
  return{ok:l.days<14,txt:'آخر نسخة من '+toAr(l.days)+' يوم ('+l.when+')'}}
 function rowHtml(id,label){return '<div class="item" id="chk-'+id+'"><span><b>'+label+'</b> <span class="note" id="chk-'+id+'-t">بيفحص…</span></span></div>'}
@@ -1211,5 +1211,23 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  document.head.appendChild(st);
 })();
 </script>
+<script id="r45">
+/* ===== R45: شريط التبويبات بيدّي إشارة سكرول + زر الصوت عربي + صفر كلمة إنجليزي ===== */
+(function(){
+ const st=document.createElement('style');st.id='r45css';
+ st.textContent='#tabsFadeL,#tabsFadeR{z-index:8;width:34px}'
+  +'#tabsWrap{background:var(--card)}'
+  +'#spk{min-width:44px;font-size:12px;color:var(--mut);border:1px solid #2a3050;border-radius:10px;padding:0 8px}'
+  +'#spk.on{color:var(--ac);border-color:var(--ac)}';
+ document.head.appendChild(st);
+ const _setSpk=setSpk;
+ setSpk=function(){const b=document.getElementById('spk');if(!b)return _setSpk();
+  b.textContent=speak?'صوت ✓':'صوت';
+  b.classList.toggle('on',!!speak);
+  b.setAttribute('aria-pressed',speak?'true':'false');
+  b.title=speak?'القراءة الصوتية شغالة — اضغط تقفلها':'القراءة الصوتية مقفولة — اضغط تشغّلها'};
+ setSpk();
+})();
+</script>
 </body>
-  </html>
+                                                                                                          </html>
