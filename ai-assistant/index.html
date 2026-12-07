@@ -646,13 +646,13 @@ const _brain3=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowe
 
 /* ===== R23: نسخة احتياطية كاملة (تصدير/استيراد) + حجم البيانات + مسح آمن ===== */
 function allKeys(){try{return Object.keys(localStorage).filter(k=>k.startsWith('ai_'))}catch(e){return[]}}
-function dataSize(){const KN={docs:'مستندات',hist:'سجل المحادثة',tasks:'مهام',habits:'عادات',exp:'مصاريف',mem:'ذاكرة',usage:'إحصاء استخدام',notes:'ملاحظات',budget:'ميزانية',curs:'أسعار عملات',pray:'تنبيهات الصلاة',theme:'المظهر',light:'الوضع الفاتح',spk:'الصوت',tag:'وسوم',last:'آخر نسخة',bNudge:'تنبيهات ذكية',bkNudge:'تنبيهات ذكية',bk:'نسخة احتياطية',nudge:'تنبيهات ذكية',name:'الاسم',city:'المدينة'};let tot=0;const rows=[];allKeys().forEach(k=>{const v=localStorage.getItem(k)||'';let b=0;try{b=new Blob([v]).size}catch(e){b=v.length*2}tot+=b;const raw=k.slice(3);rows.push({k:KN[raw]||'بيانات إضافية',b:b})});rows.sort((a,b)=>b.b-a.b);return{tot:tot,rows:rows}}
+function dataSize(){const KN={docs:'مستندات',hist:'سجل المحادثة',tasks:'مهام',habits:'عادات',exp:'مصاريف',mem:'ذاكرة',usage:'إحصاء استخدام',notes:'ملاحظات',budget:'ميزانية',curs:'أسعار عملات',pray:'تنبيهات الصلاة',theme:'المظهر',light:'الوضع الفاتح',spk:'الصوت',tag:'وسوم',last:'آخر نسخة',bNudge:'تنبيهات ذكية',bkNudge:'تنبيهات ذكية',bk:'نسخة احتياطية',nudge:'تنبيهات ذكية',name:'الاسم',city:'المدينة'};let tot=0;const map=new Map();allKeys().forEach(k=>{const v=localStorage.getItem(k)||'';let b=0;try{b=new Blob([v]).size}catch(e){b=v.length*2}tot+=b;const raw=k.slice(3);const lab=KN[raw]||'بيانات إضافية';map.set(lab,(map.get(lab)||0)+b)});const rows=[...map.entries()].map(x=>({k:x[0],b:x[1]})).sort((a,b)=>b.b-a.b);return{tot:tot,rows:rows}}
 function fmtSize(b){if(b<1024)return toAr(b)+' بايت';if(b<1048576)return toAr((b/1024).toFixed(1))+' كيلوبايت';return toAr((b/1048576).toFixed(2))+' ميجا'}
 function lastBackup(){const t=LS.get('backupAt',null);if(!t)return null;const d=Math.floor((Date.now()-t)/86400000);return{days:d,when:new Date(t).toLocaleDateString('ar-EG')}}
 function buildBackup(){const keys={};allKeys().forEach(k=>{keys[k.slice(3)]=localStorage.getItem(k)});return{app:'مساعدي الذكي',kind:'backup',version:23,date:new Date().toISOString(),size:dataSize().tot,keys:keys}}
 function downloadBackup(){const b=buildBackup();const txt=JSON.stringify(b,null,1);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='ai-assistant-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();LS.set('backupAt',Date.now());return txt.length}
 function applyBackup(d){if(!d||typeof d!=='object')throw new Error('ملف مش مفهوم');const src=(d.keys&&typeof d.keys==='object')?d.keys:d;const done=[];Object.keys(src).forEach(k=>{if(k==='backupAt')return;const v=src[k];if(v===null||v===undefined)return;try{localStorage.setItem('ai_'+k,typeof v==='string'?v:JSON.stringify(v));done.push(k)}catch(e){}});if(!done.length)throw new Error('مفيش بيانات في الملف');return done}
-function backupNote(){const l=lastBackup();if(!l)return '⚠️ معملتش نسخة احتياطية ولا مرة. بياناتك كلها في المتصفح بس. لو مسحت بيانات المتصفح هتضيع. اضغط زر «نزّل نسخة احتياطية» عشان تحتفظ بيها.';if(l.days>=14)return '⚠️ آخر نسخة احتياطية كانت من '+toAr(l.days)+' يوم ('+l.when+'). نزّل واحدة جديدة.';return 'آخر نسخة احتياطية: '+l.when+' (من '+toAr(l.days)+' يوم). تمام.'}
+function backupNote(){const l=lastBackup();if(!l)return '⚠️ معملتش نسخة احتياطية ولا مرة. بياناتك كلها في المتصفح بس. لو مسحت بيانات المتصفح هتضيع. اضغط زر «نزّل نسخة» عشان تحتفظ بيها.';if(l.days>=14)return '⚠️ آخر نسخة احتياطية كانت من '+toAr(l.days)+' يوم ('+l.when+'). نزّل واحدة جديدة.';return 'آخر نسخة احتياطية: '+l.when+' (من '+toAr(l.days)+' يوم). تمام.'}
 const _export23=$('#export'),_imp23=$('#imp'),_wipe23=$('#wipe');
 $('#export').onclick=()=>{const n=downloadBackup();$('#dsize')&&renderDataBlock();alert('نزلت نسخة احتياطية كاملة ('+fmtSize(n)+'). احفظها في مكان آمن.');return false};
 $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const keys=Object.keys((d&&d.keys)||d||{}).filter(k=>k!=='app'&&k!=='kind'&&k!=='version'&&k!=='date'&&k!=='size');const dateTxt=(d&&d.date)?new Date(d.date).toLocaleString('ar-EG'):'غير معروف';if(!confirm('الملف فيه '+toAr(keys.length)+' قسم بيانات (اتعمل في '+dateTxt+').\nالاستيراد هيستبدل بياناتك الحالية. نكمل؟'))return;const done=applyBackup(d);alert('تم استيراد '+toAr(done.length)+' قسم. هعمل تحديث للصفحة.');location.reload()}catch(err){alert('الملف مش نسخة احتياطية صالحة: '+err.message)}};r.readAsText(f)};
@@ -727,7 +727,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='25';
+const APP_VER='27';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1202,6 +1202,14 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  arabize(document.getElementById('imp'),'اختار ملف نسخة احتياطية');
 })();
 
+</script>
+<script id="r44">
+/* ===== R44: لافتات التبويبات على سطر واحد + مساحة تحت شريط التبويبات ===== */
+(function(){
+ const st=document.createElement('style');st.id='r44css';
+ st.textContent='.tabs button{white-space:nowrap}.tabs{box-shadow:0 3px 8px -4px #000a;position:relative;z-index:6}.page{padding-top:16px}';
+ document.head.appendChild(st);
+})();
 </script>
 </body>
   </html>
