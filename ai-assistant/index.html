@@ -1432,7 +1432,15 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
  /* خلي آخر رسالة (الترحيب) تبان كاملة بدل ما تتقص من تحت */
  const scrollEnd=()=>{const m=document.getElementById('msgs');if(m)m.scrollTop=m.scrollHeight};
  setTimeout(scrollEnd,300);setTimeout(scrollEnd,900);setTimeout(scrollEnd,1800);
+ /* امسح فقاعة الترحيب/النصايح المحفوظة من نسخ قديمة (في الذاكرة المحلية) */
+ const clean=()=>{try{
+   const m=document.getElementById('msgs');
+   if(m)[...m.querySelectorAll('.m')].forEach(el=>{const t=el.textContent||'';if(t.indexOf('أهلا! أنا مساعدك الذكي')===0||t.indexOf('نصايح سريعة')===0)el.remove()});
+   const h=JSON.parse(localStorage.getItem('hist')||'[]');
+   if(Array.isArray(h)){const f=h.filter(x=>!(Array.isArray(x)&&typeof x[1]==='string'&&(x[1].indexOf('أهلا! أنا مساعدك الذكي')===0||x[1].indexOf('نصايح سريعة')===0)));if(f.length!==h.length)localStorage.setItem('hist',JSON.stringify(f))}
+ }catch(e){}};
+ setTimeout(clean,250);setTimeout(clean,900);
 })();
 </script>
 </body>
-             </html>
+  </html>
