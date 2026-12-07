@@ -1072,6 +1072,26 @@ updateBanner=function(w){
 };
 window.addEventListener('resize',()=>{if(document.body.classList.contains('hasUpd'))setTimeout(_scrollChat,120)});
 
+/* ===== R38: شريط التحديث يبقى مضغوط على الشاشات الضيقة ===== */
+function _compactBanner(){
+ const b=document.getElementById('updBanner');if(!b)return;
+ const s=b.querySelector('span');if(!s)return;
+ const narrow=window.innerWidth<=400;
+ if(narrow){
+  s.textContent='نسخة جديدة — حدّث عشان تشوف التحسينات.';
+  b.style.padding='8px 10px';b.style.gap='6px';b.style.fontSize='12.5px';b.style.insetInline='8px';
+  b.querySelectorAll('button').forEach(x=>{x.style.padding='7px 9px';x.style.fontSize='12.5px'});
+ }else{
+  s.textContent='فيه نسخة جديدة من التطبيق. حدّث عشان تشوف آخر التحسينات.';
+  b.style.padding='10px 12px';b.style.gap='8px';b.style.fontSize='';b.style.insetInline='10px';
+  b.querySelectorAll('button').forEach(x=>{x.style.padding='';x.style.fontSize=''});
+ }
+ if(typeof _updH==='function')setTimeout(_updH,30);
+}
+const _ub38=updateBanner;
+updateBanner=function(w){const b=_ub38(w);_compactBanner();return b};
+window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
+
 </script>
 </body>
   </html>
