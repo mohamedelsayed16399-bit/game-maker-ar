@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='61';
+const APP_VER='62';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1996,5 +1996,6 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
 })();
 </script>
 <style id="r71css">#theme,#clr,#spk{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}.tabs button{min-height:44px}</style>
+<style id="r72css">#hclear,#send,#mic,.on>button{position:relative}#hclear::after,#send::after,#mic::after,.on>button::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;min-width:100%;min-height:100%;background:transparent}#chips{row-gap:12px}.chips .s{min-height:32px;position:relative;display:inline-flex;align-items:center}.chips .s::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;min-width:100%;min-height:100%;background:transparent}</style>
 </body>
 </html>
