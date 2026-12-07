@@ -786,8 +786,8 @@ function chkSW(){return new Promise(res=>{let ctrl=false;try{ctrl=!!(navigator.s
 function chkBackup(){const l=lastBackup();if(!l)return{ok:false,txt:'معملتش نسخة احتياطية ولا مرة'};
  return{ok:l.days<14,txt:'آخر نسخة من '+toAr(l.days)+' يوم ('+l.when+')'}}
 function rowHtml(id,label){return '<div class="item" id="chk-'+id+'"><span><b>'+label+'</b> <span class="note" id="chk-'+id+'-t">بيفحص…</span></span></div>'}
-function setRow(id,st,txt){const t=$('#chk-'+id+'-t');if(!t)return;t.textContent=(st?'✅ ':'⚠️ ')+txt;const r=$('#chk-'+id);if(r){const b=r.querySelector('button');if(b)b.classList.toggle('p',!!st)}}
-function addBtn(id,label,fn){const r=$('#chk-'+id);if(!r||r.querySelector('button'))return;const b=document.createElement('button');b.className='s';b.textContent=label;b.onclick=()=>{try{fn()}catch(e){setRow(id,false,'حصل خطأ: '+e.message)}};r.appendChild(b)}
+function setRow(id,st,txt){try{if(typeof document==='undefined'||!document)return}catch(e){return}const t=$('#chk-'+id+'-t');if(!t)return;t.textContent=(st?'✅ ':'⚠️ ')+txt;const r=$('#chk-'+id);if(r){const b=r.querySelector('button');if(b)b.classList.toggle('p',!!st)}}
+function addBtn(id,label,fn){try{if(typeof document==='undefined'||!document)return}catch(e){return}const r=$('#chk-'+id);if(!r||r.querySelector('button'))return;const b=document.createElement('button');b.className='s';b.textContent=label;b.onclick=()=>{try{fn()}catch(e){setRow(id,false,'حصل خطأ: '+e.message)}};r.appendChild(b)}
 function tryNotify(){const go=()=>{try{notify('تجربة إشعار','لو شفت الرسالة دي يبقى الإشعارات شغالة عندك ✅')}catch(e){}
   const r=chkNotify();setRow('notif',r.ok,r.txt)}; 
  if(window.Notification&&Notification.permission==='default'){Notification.requestPermission().then(go).catch(go)}else go()}
@@ -803,7 +803,7 @@ function renderCheck(){const page=document.querySelector('#p-me .page');if(!page
  let r=chkNotify();setRow('notif',r.ok,r.txt);addBtn('notif','جرّب',tryNotify);
  r=chkMic();setRow('mic',r.ok,r.txt);if(r.ok)addBtn('mic','جرّب',tryMic);
  r=chkInstall();setRow('inst',r.ok,r.txt);if(r.act==='install')addBtn('inst','ثبّت',()=>{try{installEvt.prompt();installEvt=null}catch(e){};setTimeout(()=>{const x=chkInstall();setRow('inst',x.ok,x.txt)},1200)});
- chkSW().then(x=>{setRow('sw',x.ok,x.txt);addBtn('sw','افحص تاني',()=>{setRow('sw',true,'بيفحص…');chkSW().then(y=>setRow('sw',y.ok,y.txt))})});
+ chkSW().then(x=>{try{setRow('sw',x.ok,x.txt);addBtn('sw','افحص تاني',()=>{setRow('sw',true,'بيفحص…');chkSW().then(y=>setRow('sw',y.ok,y.txt))})}catch(e){}}).catch(()=>{});
  r=chkBackup();setRow('bk',r.ok,r.txt);addBtn('bk','نزّل نسخة',()=>{const n=downloadBackup();setRow('bk',true,'نزلت نسخة ('+fmtSize(n)+')');renderCheck()})}
 const _renderMe26=renderMe;renderMe=function(){_renderMe26();renderCheck()};
 const _brain26=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
@@ -812,6 +812,55 @@ const _brain26=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
   return 'نتايج الفحص السريع:\n'+(a.ok?'✅':'⚠️')+' الإشعارات: '+a.txt+'\n'+(b.ok?'✅':'⚠️')+' المايك: '+b.txt+'\n'+(c.ok?'✅':'⚠️')+' التثبيت: '+c.txt+'\n'+(e.ok?'✅':'⚠️')+' النسخة الاحتياطية: '+e.txt+'\n\n(لوحة الفحص ظاهرة في تبويب "أنا" وفيها أزرار تجربة.)'}
  return _brain26(raw)};
 ['لوحة الفحص'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
+
+/* ===== R27: تحسين الموبايل (لمس، سحب بين التبويبات، لوحة المفاتيح، الزوم) ===== */
+(function(){const st=document.createElement('style');st.id='mob27';
+ st.textContent=`
+@media (max-width:600px){
+ .tabs button{min-width:56px;font-size:12px;padding:9px 4px;line-height:1.25}
+ .tabs{gap:0}
+ button.p,button.s,.chips button{min-height:44px}
+ input,textarea,select{font-size:16px !important}
+ .item{padding:12px 10px}
+ .row{padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ header{padding:8px 10px}
+ header h1{font-size:15px}
+ .page{padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ #msgs{padding:10px}
+ .m{max-width:92%;font-size:15px}
+ .m.u{background:var(--ac)}
+ body{height:var(--app-h,100dvh)}
+ main{min-height:0}
+ .chips{padding:6px}
+}
+@media (max-width:380px){.tabs button{font-size:11px;min-width:48px;padding:8px 2px}}`;
+ document.head.appendChild(st)})();
+function fixVH(){try{const h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;document.documentElement.style.setProperty('--app-h',h+'px')}catch(e){}}
+fixVH();
+try{if(window.visualViewport)window.visualViewport.addEventListener('resize',fixVH)}catch(e){}
+window.addEventListener('resize',fixVH);
+window.addEventListener('orientationchange',()=>setTimeout(fixVH,250));
+/* السحب بين التبويبات */
+let sx=0,sy=0,st=0;
+function tabIdx(){const on=document.querySelector('.tabs button.on');const id=on&&on.dataset.id;const i=TABS.findIndex(t=>t[0]===id);return i<0?0:i}
+function swipeGo(dir){const i=tabIdx(),n=i+dir;if(n<0||n>=TABS.length)return false;show(TABS[n][0]);return true}
+function onStart(e){const t=e.touches&&e.touches[0];if(!t)return;sx=t.clientX;sy=t.clientY;st=Date.now()}
+function onEnd(e){const t=(e.changedTouches&&e.changedTouches[0])||(e.touches&&e.touches[0]);if(!t||!sx)return;
+ const dx=t.clientX-sx,dy=t.clientY-sy,dt=Date.now()-st;sx=0;
+ if(dt>700||Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*.7)return;
+ if(e.target&&e.target.closest&&e.target.closest('.chips,input,textarea,select,canvas,.item'))return;
+ swipeGo(dx<0?1:-1)}
+document.addEventListener('touchstart',onStart,{passive:true});
+document.addEventListener('touchend',onEnd,{passive:true});
+/* أوامر */
+const _brain27=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
+ if(/^(?:التبويب اللي بعده|التبويب اللي بعد كده|التالي)$/.test(n)){swipeGo(1);return 'اتنقلت للتبويب اللي بعده.'}
+ if(/^(?:التبويب اللي فات|اللي قبله|السابق)$/.test(n)){swipeGo(-1);return 'اتنقلت للتبويب اللي فات.'}
+ if(/^(?:وضع الموبايل|اختبار الموبايل)$/.test(n)){const m=window.matchMedia&&window.matchMedia('(max-width:600px)').matches;
+  return 'تحسينات الموبايل متفعّلة: أزرار ٤٤ بكسل، سحب يمين/شمال بين التبويبات، والشات بيفضل ظاهر مع لوحة المفاتيح.\nالعرض الحالي: '+toAr(window.innerWidth)+' بكسل — '+(m?'وضع الموبايل شغال ✅':'شكل الديسكتوب (التحسينات بتشتغل تحت ٦٠٠ بكسل).')}
+ return _brain27(raw)};
+['وضع الموبايل'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
 </script>
 <script>
