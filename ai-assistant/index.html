@@ -312,10 +312,6 @@ $('#wipe').onclick=()=>{if(confirm('تمسح كل بياناتك؟')){Object.key
 /* docs: BM25 search */
 let docs=LS.get('docs',[]);docs=docs.filter(x=>x&&typeof x==='object'&&typeof x.text==='string');
 function chunks(t){const parts=t.replace(/\r/g,'').split(/\n{2,}/).map(x=>x.trim()).filter(x=>x.length>15);const out=[];parts.forEach(p=>{if(p.length<400)out.push(p);else{let cur='';sents(p).forEach(x=>{if((cur+x).length>350){out.push(cur.trim());cur=''}cur+=x+' '});if(cur.trim())out.push(cur.trim())}});return out}
-function searchDocs(q,k=3){const Q=words(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length||!docs.length)return[];const all=[];docs.forEach(d=>chunks(d.text).forEach(c=>all.push({d:d.name,c,w:words(c)})));if(!all.length)return[];const N=all.length,avg=all.reduce((a,x)=>a+x.w.length,0)/N;const df={};all.forEach(x=>new Set(x.w).forEach(w=>df[w]=(df[w]||0)+1));
- const stem=w=>{w=w.replace(/^(وال|بال|لل|ال)/,'');if(w.length>4)w=w.replace(/(ات|ان|ين|ون|ها)$/,'');if(w.length>3)w=w.replace(/[اهيو]$/,'');return w};
- all.forEach(x=>{const tf={};x.w.forEach(w=>{tf[stem(w)]=(tf[stem(w)]||0)+1});let sc=0;Q.map(stem).forEach(w=>{const f=tf[w]||0;if(!f)return;const dfw=Object.keys(df).filter(z=>stem(z)===w).length||1;const idf=Math.log(1+(N-dfw+.5)/(dfw+.5));sc+=idf*(f*2.2)/(f+1.2*(.25+.75*x.w.length/avg))});x.s=sc});
- return all.filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)}
 function docAnswer(q){bump('docq');const r=searchDocs(q);if(!r.length)return docs.length?'مالقيتش حاجة قريبة من سؤالك في مستنداتك.':'مفيش مستندات محفوظة. ضيف مستندات من تبويب "مستنداتي".';return r.map((x,i)=>`${toAr(i+1)}) من "${x.d}":\n${x.c}`).join('\n\n')}
 function renderDocs(){const L=$('#dlist');L.innerHTML='';docs.forEach((d,i)=>{const e=document.createElement('div');e.className='item';e.innerHTML='<span></span><button class="s">حذف</button>';e.querySelector('span').textContent=d.name+' ('+toAr(words(d.text).length)+' كلمة)';e.querySelector('button').onclick=()=>{docs.splice(i,1);LS.set('docs',docs);renderDocs()};L.appendChild(e)});if(!docs.length)L.innerHTML='<p class="note">مفيش مستندات.</p>'}
 function addDoc(name,text){if(!text.trim())return;docs.push({name:name||('مستند '+toAr(docs.length+1)),text:text.slice(0,200000)});try{LS.set('docs',docs)}catch(e){}renderDocs()}
@@ -619,8 +615,6 @@ renderDocs=function(){_renderDocs0();const L=$('#dlist');if(!L)return;const all=
   e.innerHTML='<span></span><button class="s">حذف</button>';e.querySelector('span').textContent=d.name+' ('+toAr(words(d.text).length)+' كلمة)'+((d.tags&&d.tags.length)?' • '+(d.tags.map(t=>'#'+t).join(' ')):'');
   e.querySelector('button').onclick=()=>{docs.splice(i,1);LS.set('docs',docs);renderDocs()};L.appendChild(e)});
  if(!docs.length)L.innerHTML='<p class="note">مفيش مستندات.</p>';else if(!L.children.length)L.innerHTML='<p class="note">مفيش مستندات بالوسم ده.</p>'};
-const _searchDocs0=searchDocs;searchDocs=function(q,k=3){if(!docTag)return _searchDocs0(q,k);const keep=docs;const sub=docs.filter(d=>(d.tags||[]).includes(docTag));if(!sub.length)return[];
- try{const orig=searchDocs;const save=docs;docs=sub;const r=_searchDocs0(q,k);docs=save;return r}catch(e){return _searchDocs0(q,k)}};
 const _addDoc0=addDoc;addDoc=function(name,text,tags){_addDoc0(name,text);const d=docs[docs.length-1];if(d){d.tags=(tags||[]).filter(Boolean);LS.set('docs',docs);renderDocs()}};
 (function(){const page=document.querySelector('#p-docs .page');const dn=$('#dname');if(!page||!dn)return;const t=document.createElement('input');t.id='dtags';t.className='s f';t.placeholder='وسوم (اختياري) — مثال: شغل، دراسة';dn.after(t);
  const b=$('#dadd');if(b)b.addEventListener('click',()=>{setTimeout(()=>{const d=docs[docs.length-1];if(d&&t.value.trim()){d.tags=[...new Set(t.value.split(/[,،]/).map(x=>x.trim()).filter(Boolean))];LS.set('docs',docs);renderDocs()}t.value=''},0)})})();
@@ -893,9 +887,12 @@ const _brain28=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 ['شارك ده'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
 
-/* ===== R29: إصلاح بحث المستندات (BM25) + ملخص شبكة العادات ===== */
-function searchDocsFixed(q,k=3){const Q=words(q).filter(w=>w.length>1&&!STOP.has(w));if(!Q.length||!docs.length)return[];
- const all=[];docs.forEach(d=>chunks(d.text).forEach(c=>all.push({d:d.name,c:c,w:words(c)})));
+/* ===== R29: بحث المستندات المصحّح (BM25) + ملخص شبكة العادات ===== */
+function searchDocs(q,k=3){
+ const pool=docTag?docs.filter(d=>(d.tags||[]).some(t=>norm(t)===norm(docTag))):docs;
+ const Q=words(q).filter(w=>w.length>1&&!STOP.has(w));
+ if(!Q.length||!pool.length)return[];
+ const all=[];pool.forEach(d=>chunks(d.text).forEach(c=>all.push({d:d.name,c:c,w:words(c)})));
  if(!all.length)return[];
  const N=all.length,avg=(all.reduce((a,x)=>a+x.w.length,0)/N)||1;
  const stem=w=>{w=w.replace(/^(وال|بال|لل|ال)/,'');if(w.length>4)w=w.replace(/(ات|ان|ين|ون|ها)$/,'');if(w.length>3)w=w.replace(/[اهيو]$/,'');return w};
@@ -905,12 +902,6 @@ function searchDocsFixed(q,k=3){const Q=words(q).filter(w=>w.length>1&&!STOP.has
   qs.forEach(s=>{const f=tf[s]||0;if(!f)return;const dfw=sdf[s]||1;const idf=Math.max(0,Math.log(1+(N-dfw+.5)/(dfw+.5)));sc+=idf*(f*2.2)/(f+1.2*(.25+.75*x.w.length/avg))});
   x.s=sc});
  return all.filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k)}
-searchDocs=function(q,k=3){
- if(!docTag)return searchDocsFixed(q,k);
- const sub=docs.filter(d=>(d.tags||[]).some(t=>norm(t)===norm(docTag)));
- if(!sub.length)return[];
- const save=docs;docs=sub;
- try{return searchDocsFixed(q,k)}finally{docs=save}};
 const _brain29=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
  if(/^(?:شبكه العادات|عاداتي اخر اسبوعين|عاداتي ١٤ يوم|عاداتي 14 يوم)$/.test(n)){show('life');renderLife();
   if(!habits.length)return 'مفيش عادات متسجلة. اكتب "ضيف عادة رياضة".';
