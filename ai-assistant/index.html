@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='47';
+const APP_VER='48';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1764,6 +1764,26 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
    const tabsEl=document.getElementById('tabs');
    if(tabsEl)tabsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.id==='life')setTimeout(paint,60)});
   }
+ }catch(e){}
+})();
+</script>
+<script id="r61">
+/* ===== R61: على الموبايل رقائق الاقتراحات سطر واحد بيتزحلق + صف الأمثلة سطر واحد ===== */
+(function(){
+ window.R61=1;
+ try{
+  const st=document.createElement('style');st.id='r61css';
+  st.textContent='.r59ex{display:flex;gap:6px;max-width:100%;box-sizing:border-box}'
+   +'@media (max-width:430px){'
+   +'#chips{flex-wrap:nowrap !important;max-height:none !important;overflow-y:hidden !important;overflow-x:auto !important;padding:6px 4px !important;-webkit-overflow-scrolling:touch}'
+   +'#chips button{flex:0 0 auto}'
+   +'.r59ex{flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;padding:2px 4px !important;max-width:100%}'
+   +'.r59ex button{flex:0 0 auto}'
+   +'}';
+  document.head.appendChild(st);
+  const fix=()=>{try{const f=window._updH;if(typeof f==='function')setTimeout(f,40)}catch(e){}};
+  fix();window.addEventListener('resize',()=>setTimeout(fix,120));
+  window.addEventListener('orientationchange',()=>setTimeout(fix,200));
  }catch(e){}
 })();
 </script>
