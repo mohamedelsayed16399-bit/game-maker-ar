@@ -729,7 +729,7 @@ const _brain24=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
 
 
 /* ===== R25: تحديث التطبيق + إشعار «فيه نسخة جديدة» + رقم النسخة ===== */
-const APP_VER='44';
+const APP_VER='45';
 function updateBanner(worker){if($('#updBanner'))return $('#updBanner');
  const b=document.createElement('div');b.id='updBanner';
  b.style.cssText='position:fixed;inset-inline:10px;bottom:64px;z-index:60;background:var(--card2);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0006';
@@ -1655,6 +1655,19 @@ window.addEventListener('resize',()=>setTimeout(_compactBanner,80));
   ensure();[150,500,1200,2500].forEach(t=>setTimeout(ensure,t));
   window.addEventListener('resize',()=>setTimeout(ensure,150));
   if(window.MutationObserver){try{new MutationObserver(()=>setTimeout(ensure,40)).observe(tabs,{attributes:true,subtree:true,attributeFilter:['class']})}catch(e){}}
+ }catch(e){}
+})();
+</script>
+<script>
+/* ===== R58: الشاشة الفاضية تبدأ من فوق — الفراغ كله تحت المحتوى مش فوقه ===== */
+(function(){
+ window.R58=1;
+ try{
+  const st=document.createElement('style');st.id='r58css';
+  st.textContent='#p-chat.zeroTop #zeroSpacerTop{flex:0 0 0 !important}'
+   +'#p-chat.zeroTop #msgs{flex:0 0 auto;overflow:visible}'
+   +'#p-chat.zeroTop #zeroSpacer{flex:1 1 0 !important}';
+  document.head.appendChild(st);
  }catch(e){}
 })();
 </script>
