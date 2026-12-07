@@ -864,6 +864,34 @@ const _brain27=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLow
  return _brain27(raw)};
 ['وضع الموبايل'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
 
+
+/* ===== R28: أزرار نسخ ومشاركة تحت ردود المساعد ===== */
+let lastBot='';
+function shareText(t){try{if(navigator.share&&typeof navigator.share==='function'){navigator.share({title:'مساعدي الذكي',text:String(t)}).catch(()=>{});return 'share'}}catch(e){}
+ return copyText(String(t))?'copy':'fail'}
+function addBar(el,text){try{const bar=document.createElement('div');bar.className='rowbtns';bar.style.cssText='display:flex;gap:6px;margin:-2px 0 6px;align-self:flex-end';
+ const cp=document.createElement('button');cp.className='s';cp.textContent='📋 انسخ';
+ const sh=document.createElement('button');sh.className='s';sh.textContent='📤 شارك';
+ cp.onclick=e=>{if(e&&e.stopPropagation)e.stopPropagation();const ok=copyText(String(text));cp.textContent=ok?'✅ اتنسخ':'⚠️ مش قادر';setTimeout(()=>{cp.textContent='📋 انسخ'},1600)};
+ sh.onclick=e=>{if(e&&e.stopPropagation)e.stopPropagation();const r=shareText(String(text));sh.textContent=r==='share'?'📤 اتفتح':(r==='copy'?'✅ اتنسخ':'⚠️ مش متاح');setTimeout(()=>{sh.textContent='📤 شارك'},1600)};
+ bar.appendChild(cp);bar.appendChild(sh);el.after(bar)}catch(e){}}
+function msgText(el){try{const c=el.cloneNode(true);c.querySelectorAll('small,.rowbtns').forEach(x=>x.remove());return c.textContent.trim()}catch(e){return String(el&&el.textContent||'')}}
+const _add28=add;
+add=function(role,t,save=true){_add28(role,t,save);
+ if(role!=='b')return;
+ lastBot=String(t);
+ try{const msgs=$('#msgs');const el=msgs&&msgs.lastElementChild;if(el)addBar(el,String(t))}catch(e){}}
+function attachAllBars(){try{const L=$('#msgs');if(!L)return;[...L.querySelectorAll('.m.b')].forEach(el=>{const nx=el.nextElementSibling;if(nx&&nx.classList&&nx.classList.contains('rowbtns'))return;const tx=msgText(el);if(!tx||tx==='...')return;addBar(el,tx)})}catch(e){}}
+setTimeout(attachAllBars,60);
+try{for(let i=hist.length-1;i>=0;i--){if(hist[i][0]==='b'){lastBot=String(hist[i][1]);break}}}catch(e){}
+const _brain28=brain;brain=function(raw){const q=String(raw||''),n=norm(q).toLowerCase();
+ if(/^(?:انسخ الرد|انسخ اخر رد|انسخلي الرد|نسخ الرد)$/.test(n)){if(!lastBot)return 'مفيش رد أنسخه لسه.';
+  const ok=copyText(lastBot);return ok?'اتنسخ آخر رد ('+toAr(lastBot.length)+' حرف).':'معرفتش أنسخ من المتصفح ده — حدد النص بيدك.'}
+ if(/^(?:شارك ده|شارك الرد|شارك اخر رد|مشاركه)$/.test(n)){if(!lastBot)return 'مفيش رد أشاركه لسه.';
+  const r=shareText(lastBot);return r==='share'?'فتحت قايمة المشاركة بتاعة جهازك.':(r==='copy'?'المشاركة مش متاحة هنا، فنسخت الرد بدل منها.':'المشاركة والنسخ مش متاحين في المتصفح ده.')}
+ return _brain28(raw)};
+['شارك ده'].forEach(c=>{const b=document.createElement('button');b.className='s';b.textContent=c;b.onclick=()=>{$('#inp').value=c;go()};$('#chips').appendChild(b)});
+
 </script>
 <script>
 (function(){if(localStorage.getItem('tourDone'))return;const T=[['👋 أهلا بيك','أنا مساعدك الشخصي. شغال في متصفحك بس، من غير إنترنت ولا سيرفر، وبياناتك عندك.'],['💬 اسألني بالعربي','حسابات، تواريخ، تذكيرات، مؤقت، مصاريف، عادات. اكتب "ساعدني" تشوف كل الأوامر.'],['📄 ملفاتك','لخّص نصوص، ابحث في مستنداتك، والصق CSV واسأل: "مجموع الراتب" أو "اكتر المدينة".'],['⚠️ بصراحة','أنا مبني على قواعد مش نموذج ذكاء اصطناعي. بفهم اللي اتعلمته وبقولك لما مش فاهم.']];let i=0;const o=document.createElement('div');o.id='tour';document.body.appendChild(o);function r(){const t=T[i];o.innerHTML='<div class="c"><h3></h3><p></p><div class="d"></div><br><button class="p"></button> <button class="s" id="sk">تخطي</button></div>';o.querySelector('h3').textContent=t[0];o.querySelector('p').textContent=t[1];o.querySelector('.d').textContent=T.map((_,k)=>k===i?'●':'○').join('');const b=o.querySelector('.p');b.textContent=i<T.length-1?'التالي':'يلا نبدأ';b.onclick=()=>{if(i<T.length-1){i++;r()}else fin()};o.querySelector('#sk').onclick=fin}function fin(){localStorage.setItem('tourDone','1');o.remove()}r()})();
