@@ -1007,6 +1007,29 @@ if(window.MutationObserver){try{new MutationObserver(_fixChips).observe(document
  show=function(n){const r=_show33(n);setTimeout(chipH,0);return r};
 })();
 
+/* ===== R34: الفاصلة العشرية تبقى «٫» زي الأرقام ===== */
+function arDec(s){return String(s).replace(/([٠-٩])\.([٠-٩])/g,'$1٫$2')}
+const _add34=add;
+add=function(role,t,save){
+ const txt=(role==='u')?t:arDec(t);
+ return _add34(role,txt,save);
+};
+function _fixDec(){
+ document.querySelectorAll('#chips button').forEach(b=>{
+  const t=arDec(b.textContent);
+  if(t!==b.textContent)b.textContent=t;
+ });
+ const o=document.getElementById('tout');
+ if(o){const t=arDec(o.textContent);if(t!==o.textContent)o.textContent=t}
+}
+_fixDec();
+if(window.MutationObserver){
+ try{new MutationObserver(_fixDec).observe(document.getElementById('chips'),{childList:true,characterData:true,subtree:true})}catch(e){}
+ try{const o=document.getElementById('tout');if(o)new MutationObserver(_fixDec).observe(o,{childList:true,characterData:true,subtree:true})}catch(e){}
+}
+const _brain34=brain;
+brain=function(raw){return arDec(_brain34(raw))};
+
 </script>
 </body>
   </html>
