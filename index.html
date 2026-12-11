@@ -32,6 +32,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .tab.on{background:#ffd54a;color:#222;font-weight:800}
 #pal{display:flex;gap:6px;padding:6px 8px;background:#1d1a3d;overflow-x:auto;border-top:1px solid #342f6b;scrollbar-width:none}
 #pal::-webkit-scrollbar{display:none}
+#tabs,#pal,#props{--fadeL:0px;--fadeR:0px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fadeL),#000 calc(100% - var(--fadeR)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fadeL),#000 calc(100% - var(--fadeR)),transparent 100%)}
 .pi{flex:0 0 auto;width:62px;background:#2d2865;border-radius:12px;padding:4px 2px 3px;text-align:center;font-size:11px;font-weight:600;touch-action:pan-x}
 .pi canvas{display:block;margin:0 auto 2px;width:40px;height:40px}
 .pi.on{outline:2px solid #ffd54a;background:#4a3f9c}
@@ -545,7 +546,22 @@ function buildTabs(){
   const a=document.createElement("button");a.className="tab";a.textContent="+ مرحلة";a.onclick=()=>{if(G.levels.length>=12){toast("أقصى عدد ١٢ مرحلة");return}snap();G.levels.push(blankLevel(L().w,L().h));cur=G.levels.length-1;sel=null;cam.x=cam.y=0;dirty();refreshAll()};t.appendChild(a);
   if(G.levels.length>1){const d=document.createElement("button");d.className="tab";d.textContent="− احذف دي";d.onclick=async()=>{if(!await confirmBox("تمسح مرحلة "+(cur+1)+"؟"))return;snap();G.levels.splice(cur,1);cur=Math.max(0,cur-1);sel=null;dirty();refreshAll()};t.appendChild(d)}
 }
-function refreshAll(){$("title").value=G.title;buildTabs();buildPal();showProps();syncTools();updUndo();dirty()}
+/* تدرّج على حافة الصفوف اللي بتسكرول أفقي (البالِت وتبويبات المراحل) — إشارة إن فيه عناصر زيادة */
+function paintScrollFades(){
+  ["tabs","pal","props"].forEach(function(id){
+    const el=$(id); if(!el||!el.clientWidth) return;
+    const max=el.scrollWidth-el.clientWidth;
+    if(max<=2){el.style.setProperty("--fadeL","0px");el.style.setProperty("--fadeR","0px");return}
+    const rtl=getComputedStyle(el).direction==="rtl";
+    const sl=rtl?Math.abs(el.scrollLeft):el.scrollLeft;
+    const atStart=sl<=2, atEnd=sl>=max-2;
+    el.style.setProperty("--fadeL",(rtl?!atEnd:!atStart)?"28px":"0px");
+    el.style.setProperty("--fadeR",(rtl?!atStart:!atEnd)?"28px":"0px");
+  });
+}
+["tabs","pal","props"].forEach(function(id){const el=$(id);if(el)el.addEventListener("scroll",paintScrollFades,{passive:true})});
+window.addEventListener("resize",function(){setTimeout(paintScrollFades,80)});
+function refreshAll(){$("title").value=G.title;buildTabs();buildPal();showProps();syncTools();updUndo();dirty();requestAnimationFrame(paintScrollFades)}
 
 /* ---------- random level generator ---------- */
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
