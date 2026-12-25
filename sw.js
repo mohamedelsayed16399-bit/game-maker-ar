@@ -1,6 +1,6 @@
 // مسودة service worker محلية — أُنشئت في تحضير الدفعة السادسة 2026-11-30 بنفس قالب المسودات المعتمدة (لم تُختبر بالتشغيل)
 // المشروع: game-maker-ar | الكاش: game-maker-ar-main-v3 | CORE من لقطة المصدر الحقيقي (sources/game-maker-ar/) فقط
-const CACHE = 'game-maker-ar-main-v8';
+const CACHE = 'game-maker-ar-main-v9';
 const PREFIX = 'game-maker-ar-';
 function isOwnCache(k) { return k.startsWith(PREFIX) && k !== CACHE; }
 const CORE = ['./', './index.html', './README.md'];
@@ -13,7 +13,7 @@ self.addEventListener('fetch', (e) => {
       const copy = r.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
       return r;
-    }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : new Response('offline', { status: 504, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))))
   );
 });
 // network-first: الشبكة الأول، والكاش fallback لما النت يقع (2026-12-11)
